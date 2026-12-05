@@ -63,10 +63,10 @@ button { font-family: inherit; font-size: inherit; }
 .brand-mark { height: 26px; width: auto; flex: 0 0 auto; display: block; }
 .brand-text { display: flex; flex-direction: column; min-width: 0; }
 .brand-title { font-weight: 650; font-size: 14.5px; letter-spacing: -0.005em; line-height: 1.25; }
-.brand-sub { font-size: 11px; color: #b98f89; font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: 0.04em; }
+.brand-sub { font-size: 11px; color: #a5b696; font-family: 'IBM Plex Mono', monospace; text-transform: uppercase; letter-spacing: 0.04em; }
 .sidebar-close-btn {
   display: none; margin-left: auto; align-items: center; justify-content: center; width: 30px; height: 30px; flex: 0 0 auto;
-  background: none; border: none; color: #c7aca7; cursor: pointer; padding: 0; border-radius: 7px;
+  background: none; border: none; color: #b9c5af; cursor: pointer; padding: 0; border-radius: 7px;
 }
 .sidebar-close-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
 
@@ -77,14 +77,14 @@ button { font-family: inherit; font-size: inherit; }
 }
 .client-switcher-btn:hover { background: rgba(255,255,255,0.1); }
 .client-switcher-list {
-  position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #2c1a1f; border: 1px solid rgba(255,255,255,0.1);
+  position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: #285105; border: 1px solid rgba(255,255,255,0.1);
   border-radius: 10px; padding: 5px; z-index: 30; box-shadow: 0 12px 28px rgba(0,0,0,0.4); max-height: 260px; overflow-y: auto;
 }
 .client-switcher-item {
   display: flex; align-items: center; gap: 8px; width: 100%; padding: 8px 9px; border-radius: 7px; border: none;
-  background: none; color: #e3d3cf; text-align: left; cursor: pointer; font-size: 13px;
+  background: none; color: #d6decf; text-align: left; cursor: pointer; font-size: 13px;
 }
-.client-switcher-item:hover, .client-switcher-item.active { background: rgba(226,89,109,0.28); color: #fff; }
+.client-switcher-item:hover, .client-switcher-item.active { background: rgba(255,255,255,0.14); color: #fff; }
 
 .side-btn-new {
   display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--accent); color: #fbeecf;
@@ -97,34 +97,34 @@ button { font-family: inherit; font-size: inherit; }
 
 nav.side-nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 16px; }
 .side-link {
-  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; color: #d9c5c1;
+  display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 7px; color: #cbd7c1;
   text-decoration: none; cursor: pointer; font-size: 13.5px; font-weight: 500; border: none; background: none; text-align: left; width: 100%;
   transition: background .1s ease, color .1s ease;
 }
 .side-link svg { flex: 0 0 auto; opacity: .85; }
 .side-link:hover { background: rgba(255,255,255,0.06); color: #fff; }
-.side-link.active { background: rgba(226,89,109,0.28); color: #fff; }
-.side-link .count { margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #b98f89; }
+.side-link.active { background: rgba(255,255,255,0.14); color: #fff; }
+.side-link .count { margin-left: auto; font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #a5b696; }
 
-.side-section-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #8a6d68; padding: 4px 10px; margin-top: 6px; }
+.side-section-label { font-size: 10.5px; text-transform: uppercase; letter-spacing: .06em; color: #7e916e; padding: 4px 10px; margin-top: 6px; }
 /* sem scroll próprio — cresce naturalmente com o conteúdo, e quem rola é
    a sidebar inteira (como no Slack), não cada lista num quadradinho à parte */
 .team-filter-list { display: flex; flex-direction: column; gap: 1px; }
-.team-filter-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 7px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; color: #d9c5c1; }
+.team-filter-item { display: flex; align-items: center; gap: 9px; padding: 7px 10px; border-radius: 7px; cursor: pointer; border: none; background: none; width: 100%; text-align: left; color: #cbd7c1; }
 .team-filter-item:hover { background: rgba(255,255,255,0.06); }
 .team-filter-item.off { opacity: .42; }
 .team-dot { width: 9px; height: 9px; border-radius: 50%; flex: 0 0 auto; }
 .team-filter-item .tname { font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1 1 auto; }
-.team-filter-item .tname .tname-sub { color: #b98f89; font-size: 11.5px; }
-.team-filter-item .tcount { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #b98f89; }
+.team-filter-item .tname .tname-sub { color: #a5b696; font-size: 11.5px; }
+.team-filter-item .tcount { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #a5b696; }
 
 .side-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 2px; }
 .side-gear, .side-signout, .side-theme-toggle {
-  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 7px; color: #c7aca7;
+  display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 7px; color: #b9c5af;
   background: none; border: none; cursor: pointer; width: 100%; font-size: 12.5px; text-align: left;
 }
 .side-gear:hover, .side-signout:hover, .side-theme-toggle:hover { background: rgba(255,255,255,0.06); color: #fff; }
-.side-whoami { font-size: 11.5px; color: #8a6d68; padding: 4px 10px 8px; }
+.side-whoami { font-size: 11.5px; color: #7e916e; padding: 4px 10px 8px; }
 
 /* ---------- Main ---------- */
 #main { flex: 1 1 auto; min-width: 0; display: flex; flex-direction: column; }
