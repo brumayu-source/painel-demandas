@@ -2,8 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
 import { STAGES, stageLabel, teamColorVar, categoryColorVar, personColorVar, fmtDateShort, todayStr } from '../lib/format.js';
 import TaskModal from '../components/TaskModal.jsx';
+import FilterBar from '../components/FilterBar.jsx';
+import { IconInbox } from '../components/icons.jsx';
 
-export default function ListView({ activeTeamIds, activeAssigneeIds, activeClientIds, activeCategoryIds, search, openNewSignal, onConsumeNewSignal }) {
+export default function ListView({
+  activeTeamIds, setActiveTeamIds, activeAssigneeIds, setActiveAssigneeIds,
+  activeClientIds, setActiveClientIds, activeCategoryIds, setActiveCategoryIds,
+  search, openNewSignal, onConsumeNewSignal,
+}) {
   const { tasks, teams, clients, categories, assignableProfiles, selectedClientId, canWrite } = useData();
   const [modalTask, setModalTask] = useState(undefined);
   const [sortCol, setSortCol] = useState('due');
@@ -73,23 +79,37 @@ export default function ListView({ activeTeamIds, activeAssigneeIds, activeClien
     ['stage', 'Status'], ['due', 'Prazo'], ['priority', 'Prioridade'], ['', ''],
   ];
 
+  const filterBar = (
+    <FilterBar
+      activeTeamIds={activeTeamIds} setActiveTeamIds={setActiveTeamIds}
+      activeAssigneeIds={activeAssigneeIds} setActiveAssigneeIds={setActiveAssigneeIds}
+      activeCategoryIds={activeCategoryIds} setActiveCategoryIds={setActiveCategoryIds}
+      activeClientIds={activeClientIds} setActiveClientIds={setActiveClientIds}
+    />
+  );
+
   if (!sorted.length) {
     return (
-      <div className="empty-state">
-        <div className="big">🗂️</div>
-        <div>Nenhuma demanda encontrada.</div>
-        {canWrite && (
-          <div style={{ marginTop: 10 }}>
-            <button className="btn btn-primary" onClick={() => setModalTask(null)}>+ Nova demanda</button>
-          </div>
-        )}
-        {modalTask !== undefined && <TaskModal task={modalTask} onClose={() => setModalTask(undefined)} />}
-      </div>
+      <>
+        {filterBar}
+        <div className="empty-state">
+          <div className="big"><IconInbox /></div>
+          <div>Nenhuma demanda encontrada.</div>
+          {canWrite && (
+            <div style={{ marginTop: 10 }}>
+              <button className="btn btn-primary" onClick={() => setModalTask(null)}>+ Nova demanda</button>
+            </div>
+          )}
+          {modalTask !== undefined && <TaskModal task={modalTask} onClose={() => setModalTask(undefined)} />}
+        </div>
+      </>
     );
   }
 
   return (
-    <div className="table-wrap">
+    <>
+      {filterBar}
+      <div className="table-wrap">
       <table className="list-table">
         <thead>
           <tr>
@@ -149,6 +169,7 @@ export default function ListView({ activeTeamIds, activeAssigneeIds, activeClien
         </tbody>
       </table>
       {modalTask !== undefined && <TaskModal task={modalTask} onClose={() => setModalTask(undefined)} />}
-    </div>
+      </div>
+    </>
   );
 }

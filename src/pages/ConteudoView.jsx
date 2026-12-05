@@ -6,8 +6,13 @@ import {
 } from '../lib/format.js';
 import { IconPlay, IconContent, IconChevronLeft, IconChevronRight } from '../components/icons.jsx';
 import ContentModal from '../components/ContentModal.jsx';
+import FilterBar from '../components/FilterBar.jsx';
 
-export default function ConteudoView({ activeTeamIds, activeAssigneeIds, activeClientIds, activeCategoryIds, search }) {
+export default function ConteudoView({
+  activeTeamIds, setActiveTeamIds, activeAssigneeIds, setActiveAssigneeIds,
+  activeClientIds, setActiveClientIds, activeCategoryIds, setActiveCategoryIds,
+  search,
+}) {
   const { tasks, clients, assignableProfiles, selectedClientId, canWrite, attachmentsByTask, getAttachmentUrl } = useData();
   const allMode = selectedClientId === 'ALL';
   const [openTask, setOpenTask] = useState(undefined); // undefined = fechado, null = novo, obj = editar
@@ -100,6 +105,12 @@ export default function ConteudoView({ activeTeamIds, activeAssigneeIds, activeC
 
   return (
     <div>
+      <FilterBar
+        activeTeamIds={activeTeamIds} setActiveTeamIds={setActiveTeamIds}
+        activeAssigneeIds={activeAssigneeIds} setActiveAssigneeIds={setActiveAssigneeIds}
+        activeCategoryIds={activeCategoryIds} setActiveCategoryIds={setActiveCategoryIds}
+        activeClientIds={activeClientIds} setActiveClientIds={setActiveClientIds}
+      />
       <div className="content-toolbar">
         <div className="cal-nav">
           <button type="button" onClick={() => goMonth(-1)} aria-label="Mês anterior"><IconChevronLeft /></button>

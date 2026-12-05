@@ -2,10 +2,15 @@ import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { STAGES, stageColorVar, teamColorVar, categoryColorVar, personColorVar, daysDiff, todayStr, relDays, initials } from '../lib/format.js';
-import { IconDots } from '../components/icons.jsx';
+import { IconDots, IconInbox } from '../components/icons.jsx';
 import TaskModal from '../components/TaskModal.jsx';
+import FilterBar from '../components/FilterBar.jsx';
 
-export default function BoardView({ activeTeamIds, activeAssigneeIds, activeClientIds, activeCategoryIds, search, openNewSignal, onConsumeNewSignal }) {
+export default function BoardView({
+  activeTeamIds, setActiveTeamIds, activeAssigneeIds, setActiveAssigneeIds,
+  activeClientIds, setActiveClientIds, activeCategoryIds, setActiveCategoryIds,
+  search, openNewSignal, onConsumeNewSignal,
+}) {
   const { tasks, teams, clients, categories, assignableProfiles, selectedClientId, updateTask, canWrite } = useData();
   const toast = useToast();
   const [modalTask, setModalTask] = useState(undefined); // undefined = closed, null = new, obj = edit
@@ -50,7 +55,14 @@ export default function BoardView({ activeTeamIds, activeAssigneeIds, activeClie
   }
 
   return (
-    <div className="board-cols">
+    <>
+      <FilterBar
+        activeTeamIds={activeTeamIds} setActiveTeamIds={setActiveTeamIds}
+        activeAssigneeIds={activeAssigneeIds} setActiveAssigneeIds={setActiveAssigneeIds}
+        activeCategoryIds={activeCategoryIds} setActiveCategoryIds={setActiveCategoryIds}
+        activeClientIds={activeClientIds} setActiveClientIds={setActiveClientIds}
+      />
+      <div className="board-cols">
       {STAGES.map((st) => {
         const items = visible.filter((t) => t.stage === st.id);
         return (
@@ -71,7 +83,7 @@ export default function BoardView({ activeTeamIds, activeAssigneeIds, activeClie
               <span className="n mono">{items.length}</span>
             </div>
             <div className="col-drop">
-              {items.length === 0 && <div className="empty-col">Nenhuma demanda</div>}
+              {items.length === 0 && <div className="empty-col"><IconInbox />Nenhuma demanda</div>}
               {items.map((t) => {
                 const team = teamById(t.team_id);
                 const category = categoryById(t.category_id);
@@ -144,6 +156,7 @@ export default function BoardView({ activeTeamIds, activeAssigneeIds, activeClie
         );
       })}
       {modalTask !== undefined && <TaskModal task={modalTask} onClose={() => setModalTask(undefined)} />}
-    </div>
+      </div>
+    </>
   );
 }
