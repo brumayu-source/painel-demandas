@@ -171,6 +171,29 @@ export const IconAt = () => (
   </svg>
 );
 
+export const IconSun = () => (
+  <Icon
+    size={14}
+    paths={
+      <>
+        <circle cx="10" cy="10" r="3.4" />
+        <line x1="10" y1="2" x2="10" y2="4.1" />
+        <line x1="10" y1="15.9" x2="10" y2="18" />
+        <line x1="2" y1="10" x2="4.1" y2="10" />
+        <line x1="15.9" y1="10" x2="18" y2="10" />
+        <line x1="4.5" y1="4.5" x2="6" y2="6" />
+        <line x1="14" y1="14" x2="15.5" y2="15.5" />
+        <line x1="15.5" y1="4.5" x2="14" y2="6" />
+        <line x1="6" y1="14" x2="4.5" y2="15.5" />
+      </>
+    }
+  />
+);
+
+export const IconMoon = () => (
+  <Icon size={14} paths={<path d="M16.5 12.5a7 7 0 0 1-9-9 7 7 0 1 0 9 9z" />} />
+);
+
 export const IconSignOut = () => (
   <Icon
     size={13}

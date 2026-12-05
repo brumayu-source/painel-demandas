@@ -1,7 +1,8 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
-import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt } from './icons.jsx';
+import { useTheme } from '../context/ThemeContext.jsx';
+import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon } from './icons.jsx';
 import { initials, personColorVar, categoryColorVar } from '../lib/format.js';
 
 export default function Sidebar({
@@ -14,6 +15,7 @@ export default function Sidebar({
 }) {
   const { profile, role, isAdmin, canWrite, signOut } = useAuth();
   const { clients, selectedClient, selectedClientId, setSelectedClientId, teams, categories, tasks, assignableProfiles } = useData();
+  const { theme, toggleTheme } = useTheme();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const allMode = selectedClientId === 'ALL';
 
@@ -218,6 +220,10 @@ export default function Sidebar({
 
       <div className="side-footer">
         <div className="side-whoami">{profile?.name} · {roleLabel(role)}</div>
+        <button className="side-theme-toggle" onClick={toggleTheme}>
+          {theme === 'dark' ? <IconMoon /> : <IconSun />}
+          {theme === 'dark' ? 'Modo escuro' : 'Modo claro'}
+        </button>
         <button className="side-signout" onClick={signOut}><IconSignOut /> Sair</button>
       </div>
     </div>
