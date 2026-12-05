@@ -6,7 +6,7 @@ const DataContext = createContext(null);
 const SELECTED_CLIENT_KEY = 'pd_selected_client_id';
 
 export function DataProvider({ children }) {
-  const { user, isEditorOrAdmin } = useAuth();
+  const { user, profile, isEditorOrAdmin } = useAuth();
 
   const [clients, setClients] = useState([]);
   const [clientsLoading, setClientsLoading] = useState(true);
@@ -383,6 +383,72 @@ export function DataProvider({ children }) {
     [selectedClientId, reloadTasks]
   );
 
+  // ---------- comentários (conversa no card, qualquer demanda) ----------
+  const listComments = useCallback(async (taskId) => {
+    const { data, error } = await supabase
+      .from('task_comments')
+      .select('*')
+      .eq('task_id', taskId)
+      .order('created_at');
+    return { data: data || [], error };
+  }, []);
+
+  const addComment = useCallback(
+    async (taskId, message, mentions = []) => {
+      const { data, error } = await supabase
+        .from('task_comments')
+        .insert({
+          task_id: taskId,
+          author_id: user?.id ?? null,
+          author_name: profile?.name ?? 'Alguém',
+          message,
+          mentions,
+        })
+        .select()
+        .single();
+      return { data, error };
+    },
+    [user, profile]
+  );
+
+  const deleteComment = useCallback(async (id) => {
+    const { error } = await supabase.from('task_comments').delete().eq('id', id);
+    return { error };
+  }, []);
+
+  // todas as demandas/conteúdos (de qualquer cliente que a pessoa tenha
+  // acesso) onde alguém a @mencionou num comentário — a RLS de task_comments
+  // já garante que só vem o que ela pode ver; aqui só filtra pelas que a
+  // citam e completa com o título da demanda e o nome do cliente
+  const listMyMentions = useCallback(async () => {
+    if (!user) return { data: [], error: null };
+    const { data: comments, error } = await supabase
+      .from('task_comments')
+      .select('*')
+      .contains('mentions', [user.id])
+      .order('created_at', { ascending: false });
+    if (error) return { data: [], error };
+    const taskIds = [...new Set((comments || []).map((c) => c.task_id))];
+    let tasksById = {};
+    if (taskIds.length) {
+      const { data: tks } = await supabase.from('tasks').select('*').in('id', taskIds);
+      (tks || []).forEach((t) => { tasksById[t.id] = t; });
+    }
+    const clientIds = [...new Set(Object.values(tasksById).map((t) => t.client_id).filter(Boolean))];
+    let clientsById = {};
+    if (clientIds.length) {
+      const { data: cls } = await supabase.from('clients').select('*').in('id', clientIds);
+      (cls || []).forEach((c) => { clientsById[c.id] = c; });
+    }
+    const enriched = (comments || [])
+      .map((c) => {
+        const t = tasksById[c.task_id] || null;
+        return { ...c, task: t, client: t ? clientsById[t.client_id] || null : null };
+      })
+      .filter((c) => c.task); // demanda pode ter sido excluída desde então
+    return { data: enriched, error: null };
+  }, [user]);
+
   const selectedClient = useMemo(
     () => clients.find((c) => c.id === selectedClientId) || null,
     [clients, selectedClientId]
@@ -417,6 +483,10 @@ export function DataProvider({ children }) {
     attachmentsByTask,
     listFeedback,
     submitContentReview,
+    listComments,
+    addComment,
+    deleteComment,
+    listMyMentions,
     categories,
     createCategory,
     renameCategory,
