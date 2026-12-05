@@ -232,6 +232,32 @@ export function DataProvider({ children }) {
     [selectedClientId, reloadTasks]
   );
 
+  // arquiva de uma vez só todas as demandas concluídas e ainda não arquivadas
+  // (conteúdo fica de fora — é um ambiente separado) — devolve os ids pra
+  // dar pra desfazer com unarchiveTasks caso a pessoa se arrependa
+  const archiveAllDone = useCallback(async () => {
+    if (!selectedClientId) return { data: [], error: new Error('Nenhum cliente selecionado') };
+    let q = supabase.from('tasks').select('id').eq('stage', 'done').eq('archived', false).is('content_format', null);
+    if (selectedClientId !== 'ALL') q = q.eq('client_id', selectedClientId);
+    const { data: rows, error: selErr } = await q;
+    if (selErr) return { data: [], error: selErr };
+    const ids = (rows || []).map((r) => r.id);
+    if (!ids.length) return { data: [], error: null };
+    const { error } = await supabase.from('tasks').update({ archived: true }).in('id', ids);
+    if (!error) reloadTasks(selectedClientId);
+    return { data: ids, error };
+  }, [selectedClientId, reloadTasks]);
+
+  const unarchiveTasks = useCallback(
+    async (ids) => {
+      if (!ids?.length) return { error: null };
+      const { error } = await supabase.from('tasks').update({ archived: false }).in('id', ids);
+      if (!error) reloadTasks(selectedClientId);
+      return { error };
+    },
+    [selectedClientId, reloadTasks]
+  );
+
   const createTeam = useCallback(
     async (name) => {
       if (!selectedClientId) return { error: new Error('Nenhum cliente selecionado') };
@@ -468,6 +494,8 @@ export function DataProvider({ children }) {
     createTask,
     updateTask,
     deleteTask,
+    archiveAllDone,
+    unarchiveTasks,
     createTeam,
     renameTeam,
     removeTeam,
