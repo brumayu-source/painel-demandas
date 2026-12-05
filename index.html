@@ -5,6 +5,20 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>umê · Painel de Demandas</title>
+    <script>
+      // aplica o tema escolhido pela pessoa antes da primeira pintura da
+      // página, pra não "piscar" no tema errado — ignora de propósito o
+      // prefers-color-scheme do sistema, já que isso agora é uma escolha
+      // da pessoa, não do dispositivo (ver src/context/ThemeContext.jsx).
+      (function () {
+        try {
+          var t = window.localStorage.getItem('ume-theme');
+          document.documentElement.setAttribute('data-theme', t === 'dark' ? 'dark' : 'light');
+        } catch (e) {
+          document.documentElement.setAttribute('data-theme', 'light');
+        }
+      })();
+    </script>
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
     <link
