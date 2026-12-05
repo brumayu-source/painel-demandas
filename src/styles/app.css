@@ -124,11 +124,11 @@ nav.side-nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 1
 .team-filter-item .tcount { font-family: 'IBM Plex Mono', monospace; font-size: 11px; color: #b98f89; }
 
 .side-footer { margin-top: auto; padding-top: 12px; border-top: 1px solid rgba(255,255,255,0.08); display: flex; flex-direction: column; gap: 2px; }
-.side-gear, .side-signout {
+.side-gear, .side-signout, .side-theme-toggle {
   display: flex; align-items: center; gap: 8px; padding: 8px 10px; border-radius: 7px; color: #c7aca7;
   background: none; border: none; cursor: pointer; width: 100%; font-size: 12.5px; text-align: left;
 }
-.side-gear:hover, .side-signout:hover { background: rgba(255,255,255,0.06); color: #fff; }
+.side-gear:hover, .side-signout:hover, .side-theme-toggle:hover { background: rgba(255,255,255,0.06); color: #fff; }
 .side-whoami { font-size: 11.5px; color: #8a6d68; padding: 4px 10px 8px; }
 
 /* ---------- Main ---------- */
