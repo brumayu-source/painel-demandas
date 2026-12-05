@@ -165,6 +165,12 @@ export const IconChevronRight = () => (
   <Icon size={18} paths={<path d="M7.5 5l5 5-5 5" />} />
 );
 
+export const IconAt = () => (
+  <svg width="15" height="15" viewBox="0 0 20 20" fill="none" aria-hidden="true">
+    <text x="10" y="14.3" textAnchor="middle" fontSize="13" fontWeight="700" fill="currentColor" fontFamily="inherit">@</text>
+  </svg>
+);
+
 export const IconSignOut = () => (
   <Icon
     size={13}

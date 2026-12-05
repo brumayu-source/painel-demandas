@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
-import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent } from './icons.jsx';
+import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt } from './icons.jsx';
 import { initials, personColorVar, categoryColorVar } from '../lib/format.js';
 
 export default function Sidebar({
@@ -141,6 +141,7 @@ export default function Sidebar({
           count={conteudoCount} />
         <NavItem active={view === 'solicitacoes'} onClick={() => { setView('solicitacoes'); onClose?.(); }} icon={<IconInbox />} label="Solicitações"
           count={solicitacoesCount} />
+        <NavItem active={view === 'mentions'} onClick={() => { setView('mentions'); onClose?.(); }} icon={<IconAt />} label="Menções" />
         <NavItem active={view === 'archived'} onClick={() => { setView('archived'); onClose?.(); }} icon={<IconArchive />} label="Arquivadas"
           count={archivedCount} />
         {isAdmin && (

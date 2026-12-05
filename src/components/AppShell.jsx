@@ -10,6 +10,7 @@ import AdminView from '../pages/AdminView.jsx';
 import SolicitacoesView from '../pages/SolicitacoesView.jsx';
 import ArchivedView from '../pages/ArchivedView.jsx';
 import ConteudoView from '../pages/ConteudoView.jsx';
+import MencoesView from '../pages/MencoesView.jsx';
 
 export default function AppShell() {
   const { role } = useAuth();
@@ -72,10 +73,10 @@ export default function AppShell() {
           )}
           {!noClients && effectiveView === 'board' && (
             <BoardView
-              activeTeamIds={activeTeamIds}
-              activeAssigneeIds={activeAssigneeIds}
-              activeClientIds={activeClientIds}
-              activeCategoryIds={activeCategoryIds}
+              activeTeamIds={activeTeamIds} setActiveTeamIds={setActiveTeamIds}
+              activeAssigneeIds={activeAssigneeIds} setActiveAssigneeIds={setActiveAssigneeIds}
+              activeClientIds={activeClientIds} setActiveClientIds={setActiveClientIds}
+              activeCategoryIds={activeCategoryIds} setActiveCategoryIds={setActiveCategoryIds}
               search={search}
               openNewSignal={openNewSignal}
               onConsumeNewSignal={() => setOpenNewSignal(false)}
@@ -83,10 +84,10 @@ export default function AppShell() {
           )}
           {!noClients && effectiveView === 'list' && (
             <ListView
-              activeTeamIds={activeTeamIds}
-              activeAssigneeIds={activeAssigneeIds}
-              activeClientIds={activeClientIds}
-              activeCategoryIds={activeCategoryIds}
+              activeTeamIds={activeTeamIds} setActiveTeamIds={setActiveTeamIds}
+              activeAssigneeIds={activeAssigneeIds} setActiveAssigneeIds={setActiveAssigneeIds}
+              activeClientIds={activeClientIds} setActiveClientIds={setActiveClientIds}
+              activeCategoryIds={activeCategoryIds} setActiveCategoryIds={setActiveCategoryIds}
               search={search}
               openNewSignal={openNewSignal}
               onConsumeNewSignal={() => setOpenNewSignal(false)}
@@ -95,13 +96,14 @@ export default function AppShell() {
           {!noClients && effectiveView === 'overview' && <OverviewView />}
           {!noClients && effectiveView === 'conteudo' && (
             <ConteudoView
-              activeTeamIds={activeTeamIds}
-              activeAssigneeIds={activeAssigneeIds}
-              activeClientIds={activeClientIds}
-              activeCategoryIds={activeCategoryIds}
+              activeTeamIds={activeTeamIds} setActiveTeamIds={setActiveTeamIds}
+              activeAssigneeIds={activeAssigneeIds} setActiveAssigneeIds={setActiveAssigneeIds}
+              activeClientIds={activeClientIds} setActiveClientIds={setActiveClientIds}
+              activeCategoryIds={activeCategoryIds} setActiveCategoryIds={setActiveCategoryIds}
               search={search}
             />
           )}
+          {!noClients && effectiveView === 'mentions' && <MencoesView />}
           {!noClients && effectiveView === 'solicitacoes' && <SolicitacoesView />}
           {!noClients && effectiveView === 'archived' && <ArchivedView />}
           {effectiveView === 'admin' && <AdminView />}

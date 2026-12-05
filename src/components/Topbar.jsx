@@ -1,7 +1,7 @@
 import { useAuth } from '../context/AuthContext.jsx';
 import { IconSearch, IconMenu } from './icons.jsx';
 
-const TITLES = { board: 'Quadro', list: 'Lista', overview: 'Painel geral', admin: 'Administração', solicitacoes: 'Solicitações', archived: 'Arquivadas', conteudo: 'Conteúdo' };
+const TITLES = { board: 'Quadro', list: 'Lista', overview: 'Painel geral', admin: 'Administração', solicitacoes: 'Solicitações', archived: 'Arquivadas', conteudo: 'Conteúdo', mentions: 'Menções' };
 
 export default function Topbar({ view, search, setSearch, onMenuClick }) {
   const { canWrite } = useAuth();

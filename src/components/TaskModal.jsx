@@ -4,6 +4,7 @@ import { useData } from '../context/DataContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft.js';
+import TaskComments from './TaskComments.jsx';
 
 export default function TaskModal({ task, onClose }) {
   const {
@@ -68,6 +69,30 @@ export default function TaskModal({ task, onClose }) {
   function handleClose() {
     clearDraft(draftKey);
     onClose();
+  }
+
+  // só interrompe o fechamento quando tem algo que seria perdido de verdade —
+  // sem isso, confirmar toda vez vira só um clique extra sem sentido
+  const isDirty = readOnly ? false : !editing
+    ? Boolean(title.trim() || description.trim() || teamId || categoryId || assigneeId || dueDate || priority !== 'normal' || stage !== 'todo' || pendingFiles.length)
+    : (
+      title !== (task.title || '') ||
+      description !== (task.description || '') ||
+      teamId !== (task.team_id || '') ||
+      categoryId !== (task.category_id || '') ||
+      assigneeId !== (task.assignee_id || '') ||
+      dueDate !== (task.due_date || '') ||
+      stage !== task.stage ||
+      priority !== task.priority
+    );
+
+  const [confirmOpen, setConfirmOpen] = useState(false);
+
+  // chamado sempre que a pessoa tenta sair sem necessariamente salvar
+  // (clique fora, X, Cancelar) — só mesmo que não tenha nada a perder
+  function requestClose() {
+    if (isDirty) setConfirmOpen(true);
+    else handleClose();
   }
 
   function handleFilesSelected(e) {
@@ -187,11 +212,11 @@ export default function TaskModal({ task, onClose }) {
   }
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) handleClose(); }}>
-      <div className="modal">
+    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) requestClose(); }}>
+      <div className="modal wide">
         <div className="modal-head">
           <h2>{isSolicitacao ? 'Triar solicitação' : editing ? (readOnly ? 'Demanda' : 'Editar demanda') : 'Nova demanda'}</h2>
-          <button className="modal-close" onClick={handleClose} aria-label="Fechar">&times;</button>
+          <button className="modal-close" onClick={requestClose} aria-label="Fechar">&times;</button>
         </div>
         <div className="modal-body">
           {task?.archived && (
@@ -208,117 +233,132 @@ export default function TaskModal({ task, onClose }) {
               <p className="hint">Preencha time, responsável, prioridade e prazo abaixo e mude o status pra "A Fazer" pra aprovar.</p>
             </div>
           )}
-          {editing && allMode && clientName && (
-            <div className="field">
-              <label>Cliente</label>
-              <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{clientName}</div>
-            </div>
-          )}
-          {!editing && allMode && (
-            <div className="field">
-              <label htmlFor="f-client">Cliente</label>
-              <select id="f-client" value={clientId} disabled={readOnly}
-                onChange={(e) => { setClientId(e.target.value); setTeamId(''); }}>
-                <option value="">Selecione o cliente…</option>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
-          )}
-          <div className="field">
-            <label htmlFor="f-title">Título</label>
+
+          <div className="field field-title">
             <input id="f-title" type="text" value={title} disabled={readOnly}
-              placeholder="Ex.: Roteiro de carrossel — agosto" onChange={(e) => setTitle(e.target.value)} />
+              placeholder="Título da demanda…" onChange={(e) => setTitle(e.target.value)} autoFocus={!editing} />
           </div>
-          <div className="field">
-            <label htmlFor="f-desc">Descrição</label>
-            <textarea id="f-desc" value={description} disabled={readOnly}
-              placeholder="Detalhes, contexto, links…" onChange={(e) => setDescription(e.target.value)} />
-          </div>
-          <div className="field-row">
-            <div className="field">
-              <label htmlFor="f-team">Time</label>
-              <select id="f-team" value={teamId} disabled={readOnly || (allMode && !editing && !clientId)} onChange={(e) => setTeamId(e.target.value)}>
-                <option value="">Sem time</option>
-                {teamsForClient.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-              </select>
-            </div>
-            <div className="field">
-              <label htmlFor="f-assignee">Responsável</label>
-              <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                {assigneeId && <span className="team-dot" style={{ background: personColorVar(assignableProfiles.find((p) => p.id === assigneeId)), flex: '0 0 auto' }} />}
-                <select id="f-assignee" value={assigneeId} disabled={readOnly} onChange={(e) => setAssigneeId(e.target.value)}>
-                  <option value="">Sem responsável</option>
-                  {assignableProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+
+          <div className={`modal-cols-wrap${editing ? ' with-comments' : ''}`}>
+            {/* esquerda: tudo que é selecionado de uma lista pronta */}
+            <div className="modal-col-props">
+              {editing && allMode && clientName && (
+                <div className="field">
+                  <label>Cliente</label>
+                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{clientName}</div>
+                </div>
+              )}
+              {!editing && allMode && (
+                <div className="field">
+                  <label htmlFor="f-client">Cliente</label>
+                  <select id="f-client" value={clientId} disabled={readOnly}
+                    onChange={(e) => { setClientId(e.target.value); setTeamId(''); }}>
+                    <option value="">Selecione…</option>
+                    {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+              )}
+              <div className="field">
+                <label htmlFor="f-team">Time</label>
+                <select id="f-team" value={teamId} disabled={readOnly || (allMode && !editing && !clientId)} onChange={(e) => setTeamId(e.target.value)}>
+                  <option value="">Sem time</option>
+                  {teamsForClient.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
                 </select>
               </div>
-            </div>
-          </div>
-          <div className="field">
-            <label htmlFor="f-category">Categoria</label>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-              {categoryId && <span className="team-dot" style={{ background: categoryColorVar(categories.find((c) => c.id === categoryId)), flex: '0 0 auto' }} />}
-              <select id="f-category" value={categoryId} disabled={readOnly} onChange={(e) => setCategoryId(e.target.value)}>
-                <option value="">Sem categoria</option>
-                {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
-          </div>
-          <div className="field">
-            <label>Status</label>
-            <div className="seg-group">
-              {STAGES.map((s) => (
-                <SegButton key={s.id} active={stage === s.id} disabled={readOnly} onClick={() => setStage(s.id)}>
-                  {s.label}
-                </SegButton>
-              ))}
-            </div>
-          </div>
-          <div className="field-row">
-            <div className="field">
-              <label>Prioridade</label>
-              <div className="seg-group">
-                {[['baixa', 'Baixa'], ['normal', 'Normal'], ['alta', 'Alta']].map(([id, label]) => (
-                  <SegButton key={id} active={priority === id} disabled={readOnly} onClick={() => setPriority(id)}>
-                    {label}
-                  </SegButton>
-                ))}
+              <div className="field">
+                <label htmlFor="f-assignee">Responsável</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  {assigneeId && <span className="team-dot" style={{ background: personColorVar(assignableProfiles.find((p) => p.id === assigneeId)), flex: '0 0 auto' }} />}
+                  <select id="f-assignee" value={assigneeId} disabled={readOnly} onChange={(e) => setAssigneeId(e.target.value)}>
+                    <option value="">Sem responsável</option>
+                    {assignableProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="f-category">Categoria</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  {categoryId && <span className="team-dot" style={{ background: categoryColorVar(categories.find((c) => c.id === categoryId)), flex: '0 0 auto' }} />}
+                  <select id="f-category" value={categoryId} disabled={readOnly} onChange={(e) => setCategoryId(e.target.value)}>
+                    <option value="">Sem categoria</option>
+                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                  </select>
+                </div>
+              </div>
+              <div className="field">
+                <label>Status</label>
+                <div className="seg-group">
+                  {STAGES.map((s) => (
+                    <SegButton key={s.id} active={stage === s.id} disabled={readOnly} onClick={() => setStage(s.id)}>
+                      {s.label}
+                    </SegButton>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <label>Prioridade</label>
+                <div className="seg-group">
+                  {[['baixa', 'Baixa'], ['normal', 'Normal'], ['alta', 'Alta']].map(([id, label]) => (
+                    <SegButton key={id} active={priority === id} disabled={readOnly} onClick={() => setPriority(id)}>
+                      {label}
+                    </SegButton>
+                  ))}
+                </div>
+              </div>
+              <div className="field">
+                <label htmlFor="f-due">Prazo</label>
+                <input id="f-due" type="date" value={dueDate} disabled={readOnly} onChange={(e) => setDueDate(e.target.value)} />
               </div>
             </div>
-            <div className="field">
-              <label htmlFor="f-due">Prazo</label>
-              <input id="f-due" type="date" value={dueDate} disabled={readOnly} onChange={(e) => setDueDate(e.target.value)} />
-            </div>
-          </div>
-          <div className="field">
-            <label>Anexos</label>
-            <div className="attachment-list">
-              {editing && attLoading && <div className="empty-mini">Carregando anexos…</div>}
-              {editing && !attLoading && attachments.map((att) => (
-                <div className="attachment-item" key={att.id}>
-                  <span className="attachment-name" onClick={() => handleDownload(att)}>{att.file_name}</span>
-                  <span className="attachment-size">{fmtBytes(att.size_bytes)}</span>
-                  {(!readOnly || att.uploaded_by === user?.id) && (
-                    <button type="button" className="attachment-remove" onClick={() => handleRemoveAttachment(att)} aria-label="Remover anexo">&times;</button>
-                  )}
+
+            {/* direita: o que precisa ser digitado */}
+            <div className="modal-col-main">
+              <div className="field">
+                <label htmlFor="f-desc">Descrição</label>
+                <textarea id="f-desc" value={description} disabled={readOnly} style={{ minHeight: 110 }}
+                  placeholder="Detalhes, contexto, links…" onChange={(e) => setDescription(e.target.value)} />
+              </div>
+              <div className="field">
+                <label>Anexos</label>
+                <div className="attachment-list">
+                  {editing && attLoading && <div className="empty-mini">Carregando anexos…</div>}
+                  {editing && !attLoading && attachments.map((att) => (
+                    <div className="attachment-item" key={att.id}>
+                      <span className="attachment-name" onClick={() => handleDownload(att)}>{att.file_name}</span>
+                      <span className="attachment-size">{fmtBytes(att.size_bytes)}</span>
+                      {(!readOnly || att.uploaded_by === user?.id) && (
+                        <button type="button" className="attachment-remove" onClick={() => handleRemoveAttachment(att)} aria-label="Remover anexo">&times;</button>
+                      )}
+                    </div>
+                  ))}
+                  {!editing && pendingFiles.map((f, i) => (
+                    <div className="attachment-item" key={i}>
+                      <span className="attachment-name">{f.name}</span>
+                      <span className="attachment-size">{fmtBytes(f.size)}</span>
+                      <button type="button" className="attachment-remove" onClick={() => removePendingFile(i)} aria-label="Remover anexo">&times;</button>
+                    </div>
+                  ))}
+                  {editing && !attLoading && attachments.length === 0 && <div className="empty-mini">Nenhum anexo ainda.</div>}
+                  {!editing && pendingFiles.length === 0 && <div className="empty-mini">Nenhum anexo ainda.</div>}
                 </div>
-              ))}
-              {!editing && pendingFiles.map((f, i) => (
-                <div className="attachment-item" key={i}>
-                  <span className="attachment-name">{f.name}</span>
-                  <span className="attachment-size">{fmtBytes(f.size)}</span>
-                  <button type="button" className="attachment-remove" onClick={() => removePendingFile(i)} aria-label="Remover anexo">&times;</button>
-                </div>
-              ))}
-              {editing && !attLoading && attachments.length === 0 && <div className="empty-mini">Nenhum anexo ainda.</div>}
-              {!editing && pendingFiles.length === 0 && <div className="empty-mini">Nenhum anexo ainda.</div>}
+                {canAttach && (
+                  <label className={`btn btn-ghost attachment-add-btn${uploadingNow ? ' disabled' : ''}`}>
+                    {uploadingNow ? 'Enviando…' : '+ Anexar arquivo'}
+                    <input type="file" multiple disabled={uploadingNow} onChange={handleFilesSelected} style={{ display: 'none' }} />
+                  </label>
+                )}
+              </div>
             </div>
-            {canAttach && (
-              <label className={`btn btn-ghost attachment-add-btn${uploadingNow ? ' disabled' : ''}`}>
-                {uploadingNow ? 'Enviando…' : '+ Anexar arquivo'}
-                <input type="file" multiple disabled={uploadingNow} onChange={handleFilesSelected} style={{ display: 'none' }} />
-              </label>
+
+            {/* terceira coluna, só quando a demanda já existe: conversa com
+                scroll independente, do tamanho das outras duas colunas */}
+            {editing && (
+              <div className="modal-col-comments">
+                <TaskComments taskId={task.id} />
+              </div>
             )}
           </div>
+
           <div className="modal-actions">
             {editing && !readOnly ? (
               <button className="btn btn-danger" onClick={handleDelete}>Excluir</button>
@@ -329,13 +369,35 @@ export default function TaskModal({ task, onClose }) {
                   {task.archived ? 'Desarquivar' : 'Arquivar'}
                 </button>
               )}
-              <button className="btn btn-ghost" onClick={handleClose}>{readOnly ? 'Fechar' : 'Cancelar'}</button>
+              <button className="btn btn-ghost" onClick={requestClose}>{readOnly ? 'Fechar' : 'Cancelar'}</button>
               {!readOnly && (
                 <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
                   {editing ? 'Salvar' : 'Criar demanda'}
                 </button>
               )}
             </div>
+          </div>
+        </div>
+      </div>
+      {confirmOpen && (
+        <ConfirmDiscard
+          onKeep={() => setConfirmOpen(false)}
+          onDiscard={() => { setConfirmOpen(false); handleClose(); }}
+        />
+      )}
+    </div>
+  );
+}
+
+function ConfirmDiscard({ onKeep, onDiscard }) {
+  return (
+    <div className="modal-backdrop confirm-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onKeep(); }}>
+      <div className="modal confirm-modal">
+        <div className="modal-body">
+          <p className="confirm-text">Você tem alterações não salvas nessa demanda. Fechar mesmo assim?</p>
+          <div className="modal-actions" style={{ justifyContent: 'flex-end' }}>
+            <button className="btn btn-ghost" onClick={onKeep}>Continuar editando</button>
+            <button className="btn btn-danger" onClick={onDiscard}>Fechar sem salvar</button>
           </div>
         </div>
       </div>
