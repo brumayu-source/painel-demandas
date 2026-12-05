@@ -1,6 +1,7 @@
 import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { DataProvider } from './context/DataContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
+import { ThemeProvider } from './context/ThemeContext.jsx';
 import { supabaseConfigured } from './lib/supabase.js';
 import Login from './pages/Login.jsx';
 import AppShell from './components/AppShell.jsx';
@@ -39,10 +40,12 @@ export default function App() {
   }
 
   return (
-    <ToastProvider>
-      <AuthProvider>
-        <Gate />
-      </AuthProvider>
-    </ToastProvider>
+    <ThemeProvider>
+      <ToastProvider>
+        <AuthProvider>
+          <Gate />
+        </AuthProvider>
+      </ToastProvider>
+    </ThemeProvider>
   );
 }
