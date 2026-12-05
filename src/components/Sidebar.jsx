@@ -88,7 +88,7 @@ export default function Sidebar({
   return (
     <div id="sidebar" className={open ? 'mobile-open' : ''}>
       <div className="brand">
-        <div className="brand-mark">u</div>
+        <img src="/brand-mark.png" alt="umê" className="brand-mark" />
         <div className="brand-text">
           <div className="brand-title">umê</div>
           <div className="brand-sub">painel de demandas</div>
