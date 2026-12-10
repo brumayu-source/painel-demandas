@@ -1,6 +1,6 @@
 :root {
   color-scheme: light;
-  --bg: #f7f2ea;
+  --bg: #ffffff;
   --surface: #ffffff;
   --surface-2: #faf5ec;
   --text-primary: #241417;
@@ -47,20 +47,26 @@
   --category-6: #6a6a9b;
   --category-7: #b56b3f;
   --category-8: #4f9b8f;
-  /* sidebar — a marca umê mantém o verde no modo claro, independente do
-     resto da paleta (ver bloco [data-theme='dark'] abaixo pra o modo escuro). */
-  --sidebar-bg: #1a3403;
-  --sidebar-bg-2: #285105;
-  --sidebar-text: #f3e7e3;
-  --sidebar-text-2: #cbd7c1;
-  --sidebar-text-3: #a5b696;
-  --sidebar-text-4: #7e916e;
+  /* sidebar no modo claro: preta (carvão), com botões vermelhos e item ativo verde */
+  --sidebar-bg: #1c1c1c;
+  --sidebar-bg-2: #272727;
+  --sidebar-text: #f2e9e4;
+  --sidebar-text-2: #cbb6b1;
+  --sidebar-text-3: #a89490;
+  --sidebar-text-4: #8a746f;
+  --sidebar-accent: #A91535;
+  --sidebar-accent-hover: #c21f40;
+  --sidebar-active: #29490A;
+  --select: #A91535;
+  --select-hover: #c21f40;
+  --select-tint: #fbe3e7;
+  --select-ink: #7a0f26;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme='light']) {
     color-scheme: dark;
-    --bg: #180f11;
+    --bg: #23030D;
     --surface: #221619;
     --surface-2: #2a1b1e;
     --text-primary: #f7ece8;
@@ -87,19 +93,26 @@
     --team-6: #3fc23f;
     --team-7: #9085e9;
     --team-8: #e66767;
-    /* sidebar no modo escuro: preto + vermelho, não o verde do modo claro */
-    --sidebar-bg: #17120f;
-    --sidebar-bg-2: #241c18;
+    /* sidebar no modo escuro: vinho + verde nos botões, vermelho no nav ativo */
+    --sidebar-bg: #3F0817;
+    --sidebar-bg-2: #551024;
     --sidebar-text: #f2e9e4;
     --sidebar-text-2: #cbb6b1;
     --sidebar-text-3: #a89490;
     --sidebar-text-4: #8a746f;
+    --sidebar-accent: #35600B;
+    --sidebar-accent-hover: #417a0e;
+    --sidebar-active: #86000E;
+    --select: #35600B;
+    --select-hover: #417a0e;
+    --select-tint: #16280f;
+    --select-ink: #bfe3a8;
   }
 }
 
 :root[data-theme='dark'] {
   color-scheme: dark;
-  --bg: #180f11;
+  --bg: #23030D;
   --surface: #221619;
   --surface-2: #2a1b1e;
   --text-primary: #f7ece8;
@@ -126,11 +139,18 @@
   --team-6: #3fc23f;
   --team-7: #9085e9;
   --team-8: #e66767;
-  /* sidebar no modo escuro: preto + vermelho, não o verde do modo claro */
-  --sidebar-bg: #17120f;
-  --sidebar-bg-2: #241c18;
+  /* sidebar no modo escuro: vinho + verde nos botões, vermelho no nav ativo */
+  --sidebar-bg: #3F0817;
+  --sidebar-bg-2: #551024;
   --sidebar-text: #f2e9e4;
   --sidebar-text-2: #cbb6b1;
   --sidebar-text-3: #a89490;
   --sidebar-text-4: #8a746f;
+  --sidebar-accent: #35600B;
+  --sidebar-accent-hover: #417a0e;
+  --sidebar-active: #86000E;
+  --select: #35600B;
+  --select-hover: #417a0e;
+  --select-tint: #16280f;
+  --select-ink: #bfe3a8;
 }
