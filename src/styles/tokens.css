@@ -47,6 +47,14 @@
   --category-6: #6a6a9b;
   --category-7: #b56b3f;
   --category-8: #4f9b8f;
+  /* sidebar — a marca umê mantém o verde no modo claro, independente do
+     resto da paleta (ver bloco [data-theme='dark'] abaixo pra o modo escuro). */
+  --sidebar-bg: #1a3403;
+  --sidebar-bg-2: #285105;
+  --sidebar-text: #f3e7e3;
+  --sidebar-text-2: #cbd7c1;
+  --sidebar-text-3: #a5b696;
+  --sidebar-text-4: #7e916e;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -79,6 +87,13 @@
     --team-6: #3fc23f;
     --team-7: #9085e9;
     --team-8: #e66767;
+    /* sidebar no modo escuro: preto + vermelho, não o verde do modo claro */
+    --sidebar-bg: #17120f;
+    --sidebar-bg-2: #241c18;
+    --sidebar-text: #f2e9e4;
+    --sidebar-text-2: #cbb6b1;
+    --sidebar-text-3: #a89490;
+    --sidebar-text-4: #8a746f;
   }
 }
 
@@ -111,4 +126,11 @@
   --team-6: #3fc23f;
   --team-7: #9085e9;
   --team-8: #e66767;
+  /* sidebar no modo escuro: preto + vermelho, não o verde do modo claro */
+  --sidebar-bg: #17120f;
+  --sidebar-bg-2: #241c18;
+  --sidebar-text: #f2e9e4;
+  --sidebar-text-2: #cbb6b1;
+  --sidebar-text-3: #a89490;
+  --sidebar-text-4: #8a746f;
 }
