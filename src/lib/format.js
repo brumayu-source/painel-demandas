@@ -179,3 +179,26 @@ export function initials(name) {
   if (parts.length === 1) return parts[0].slice(0, 2).toUpperCase();
   return (parts[0][0] + parts[parts.length - 1][0]).toUpperCase();
 }
+
+// ordena os cards do quadro conforme o critério escolhido no botão "Ordenar":
+// 'created' mantém a ordem original (por criação), 'alpha' ordena pelo
+// título (A→Z, acentos tratados via localeCompare pt-BR), 'date-asc'/
+// 'date-desc' ordenam pelo prazo de entrega — sem prazo sempre vai pro
+// final da lista, nas duas direções.
+export function sortTasks(items, sortBy) {
+  if (sortBy === 'alpha') {
+    return [...items].sort((a, b) => a.title.localeCompare(b.title, 'pt-BR', { sensitivity: 'base' }));
+  }
+  if (sortBy === 'date-asc' || sortBy === 'date-desc') {
+    const dir = sortBy === 'date-asc' ? 1 : -1;
+    return [...items].sort((a, b) => {
+      if (!a.due_date && !b.due_date) return 0;
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      if (a.due_date < b.due_date) return -1 * dir;
+      if (a.due_date > b.due_date) return 1 * dir;
+      return 0;
+    });
+  }
+  return items;
+}
