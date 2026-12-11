@@ -12,6 +12,7 @@ export default function FilterBar({
   activeAssigneeIds, setActiveAssigneeIds,
   activeCategoryIds, setActiveCategoryIds,
   activeClientIds, setActiveClientIds,
+  sortBy, setSortBy,
 }) {
   const { teams, categories, assignableProfiles, clients, selectedClientId } = useData();
   const [openKey, setOpenKey] = useState(null);
@@ -48,7 +49,7 @@ export default function FilterBar({
     setOpenKey(null);
   }
 
-  if (!dims.length) return null;
+  if (!dims.length && typeof sortBy === 'undefined') return null;
 
   return (
     <div className="filter-bar">
@@ -103,9 +104,50 @@ export default function FilterBar({
           </div>
         );
       })}
+      {typeof sortBy !== 'undefined' && (
+        <div className="filter-chip-wrap">
+          <button
+            type="button"
+            className={`filter-chip${sortBy !== 'created' ? ' on' : ''}`}
+            onClick={() => toggle('sort')}
+          >
+            Ordenar
+            <IconChevron />
+          </button>
+          {openKey === 'sort' && (
+            <>
+              <div className="filter-backdrop" onClick={() => setOpenKey(null)} />
+              <div className="filter-popover">
+                <div className="filter-popover-list">
+                  {SORT_OPTIONS.map((opt) => (
+                    <button
+                      type="button"
+                      key={opt.id}
+                      className={`filter-popover-item${sortBy === opt.id ? ' on' : ''}`}
+                      onClick={() => { setSortBy(opt.id); setOpenKey(null); }}
+                    >
+                      <span className="filter-check" aria-hidden="true" />
+                      <span className="filter-popover-item-name">{opt.label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            </>
+          )}
+        </div>
+      )}
       {anyActive && (
         <button type="button" className="filter-clear-all" onClick={clearAll}>Limpar filtros</button>
       )}
     </div>
   );
 }
+
+// opções do botão "Ordenar" dos cards do quadro — padrão (criação), alfabética,
+// e por prazo de entrega (crescente/decrescente)
+const SORT_OPTIONS = [
+  { id: 'created', label: 'Padrão (criação)' },
+  { id: 'alpha', label: 'Ordem alfabética (A→Z)' },
+  { id: 'date-asc', label: 'Prazo — crescente' },
+  { id: 'date-desc', label: 'Prazo — decrescente' },
+];
