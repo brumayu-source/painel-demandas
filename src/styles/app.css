@@ -776,3 +776,12 @@ table.list-table tbody tr:last-child td { border-bottom: none; }
   .card:hover { transform: none; box-shadow: var(--shadow); }
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* presença online (verdinho estilo Slack) — Supabase Realtime Presence;
+   só aparece na lista de Responsável (sidebar) e na aba de perfil */
+.avatar-wrap { position: relative; display: inline-flex; flex: 0 0 auto; }
+.presence-dot { position: absolute; border-radius: 50%; background: var(--good); }
+.presence-dot-sm { width: 7px; height: 7px; right: -1px; bottom: -1px; box-shadow: 0 0 0 2px var(--sidebar-bg); }
+.presence-dot-xl { width: 14px; height: 14px; top: 2px; right: 2px; box-shadow: 0 0 0 3px var(--surface); }
+.avatar-img { display: block; object-fit: cover; }
+.presence-dot-card { width: 7px; height: 7px; right: -1px; bottom: -1px; box-shadow: 0 0 0 2px var(--surface); }
