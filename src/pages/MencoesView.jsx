@@ -18,7 +18,7 @@ function fmtWhen(iso) {
 // @mencionou num comentário — funciona como uma caixa de entrada pessoal,
 // cruzando clientes porque um @ pode vir de qualquer conversa.
 export default function MencoesView() {
-  const { listMyMentions } = useData();
+  const { listMyMentions, assignableProfiles } = useData();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [openItem, setOpenItem] = useState(null);
@@ -54,24 +54,31 @@ export default function MencoesView() {
 
       {items.length > 0 && (
         <div className="request-list">
-          {items.map((c) => (
-            <div key={c.id} className="request-card clickable mention-card" onClick={() => setOpenItem(c)}>
-              <span className="avatar" style={{ width: 28, height: 28, fontSize: 11, background: personColorVar(c.author_id), color: '#fff', flex: '0 0 auto' }}>
-                {initials(c.author_name || '?')}
-              </span>
-              <div className="mention-card-body">
-                <div className="mention-card-head">
-                  <strong>{c.author_name || 'Alguém'}</strong>
-                  <span className="comment-time">{fmtWhen(c.created_at)}</span>
-                </div>
-                <div className="mention-card-text">{c.message}</div>
-                <div className="mention-card-meta">
-                  <span className="client-pill">{c.task.title}</span>
-                  {c.client && <span className="tname-sub">{c.client.name}</span>}
+          {items.map((c) => {
+            const authorProfile = assignableProfiles.find((p) => p.id === c.author_id);
+            return (
+              <div key={c.id} className="request-card clickable mention-card" onClick={() => setOpenItem(c)}>
+                {authorProfile?.avatar_url ? (
+                  <img className="avatar avatar-img" style={{ width: 28, height: 28, flex: '0 0 auto' }} src={authorProfile.avatar_url} alt="" />
+                ) : (
+                  <span className="avatar" style={{ width: 28, height: 28, fontSize: 11, background: personColorVar(c.author_id), color: '#fff', flex: '0 0 auto' }}>
+                    {initials(c.author_name || '?')}
+                  </span>
+                )}
+                <div className="mention-card-body">
+                  <div className="mention-card-head">
+                    <strong>{c.author_name || 'Alguém'}</strong>
+                    <span className="comment-time">{fmtWhen(c.created_at)}</span>
+                  </div>
+                  <div className="mention-card-text">{c.message}</div>
+                  <div className="mention-card-meta">
+                    <span className="client-pill">{c.task.title}</span>
+                    {c.client && <span className="tname-sub">{c.client.name}</span>}
+                  </div>
                 </div>
               </div>
-            </div>
-          ))}
+            );
+          })}
         </div>
       )}
 
