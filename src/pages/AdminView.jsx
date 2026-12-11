@@ -3,7 +3,8 @@ import { supabase } from '../lib/supabase.js';
 import { useData } from '../context/DataContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
-import { PERSON_COLOR_COUNT, PERSON_COLOR_NAMES } from '../lib/format.js';
+import { PERSON_COLOR_COUNT, PERSON_COLOR_NAMES, initials, personColorVar } from '../lib/format.js';
+import ProfileModal from '../components/ProfileModal.jsx';
 
 const TABS = [
   { id: 'users', label: 'Usuários' },
@@ -54,6 +55,7 @@ function UsersTab() {
   const [resettingId, setResettingId] = useState(null);
   const [resetPwd, setResetPwd] = useState('');
   const [rowBusy, setRowBusy] = useState(null);
+  const [viewingProfileId, setViewingProfileId] = useState(null);
 
   const reload = useCallback(async () => {
     const [{ data: p, error: e1 }, { data: pc, error: e2 }] = await Promise.all([
@@ -242,14 +244,25 @@ function UsersTab() {
             return (
               <tr key={p.id}>
                 <td data-label="Nome">
-                  <input
-                    type="text"
-                    className="name-edit-input"
-                    defaultValue={p.name}
-                    placeholder="Nome da pessoa"
-                    onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) setName(p.id, v); }}
-                  />
-                  {p.id === currentUser?.id && <span style={{ color: 'var(--text-muted)', fontSize: 11 }}> (você)</span>}
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <button
+                      type="button"
+                      className="avatar"
+                      style={{ width: 24, height: 24, fontSize: 10, background: personColorVar(p), color: '#fff', border: 'none', cursor: 'pointer', padding: 0, overflow: 'hidden', flex: '0 0 auto' }}
+                      onClick={() => setViewingProfileId(p.id)}
+                      title="Ver perfil"
+                    >
+                      {p.avatar_url ? <img src={p.avatar_url} alt="" style={{ width: '100%', height: '100%', objectFit: 'cover', borderRadius: '50%' }} /> : initials(p.name)}
+                    </button>
+                    <input
+                      type="text"
+                      className="name-edit-input"
+                      defaultValue={p.name}
+                      placeholder="Nome da pessoa"
+                      onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) setName(p.id, v); }}
+                    />
+                    {p.id === currentUser?.id && <span style={{ color: 'var(--text-muted)', fontSize: 11 }}> (você)</span>}
+                  </div>
                 </td>
                 <td data-label="E-mail" style={{ color: 'var(--text-secondary)' }}>{p.email}</td>
                 <td data-label="Papel">
@@ -340,6 +353,7 @@ function UsersTab() {
           })}
         </tbody>
       </table>
+      {viewingProfileId && <ProfileModal profileId={viewingProfileId} onClose={() => setViewingProfileId(null)} />}
     </div>
   );
 }
