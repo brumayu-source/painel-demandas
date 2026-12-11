@@ -123,23 +123,30 @@ export default function TaskComments({ taskId }) {
       <div className="comment-list">
         {loading && <div className="empty-mini">Carregando…</div>}
         {!loading && comments.length === 0 && <div className="empty-mini">Nenhum comentário ainda — comece a conversa.</div>}
-        {!loading && comments.map((c) => (
-          <div className="comment-item" key={c.id}>
-            <span className="avatar" style={{ width: 24, height: 24, fontSize: 10.5, background: personColorVar(c.author_id), color: '#fff' }}>
-              {initials(c.author_name || '?')}
-            </span>
-            <div className="comment-body">
-              <div className="comment-head">
-                <span className="comment-author">{c.author_name || 'Alguém'}</span>
-                <span className="comment-time">{fmtCommentTime(c.created_at)}</span>
-                {c.author_id === user?.id && (
-                  <button type="button" className="comment-delete" onClick={() => handleDelete(c.id)} aria-label="Apagar comentário">&times;</button>
-                )}
+        {!loading && comments.map((c) => {
+          const authorProfile = assignableProfiles.find((p) => p.id === c.author_id);
+          return (
+            <div className="comment-item" key={c.id}>
+              {authorProfile?.avatar_url ? (
+                <img className="avatar avatar-img" style={{ width: 24, height: 24 }} src={authorProfile.avatar_url} alt="" />
+              ) : (
+                <span className="avatar" style={{ width: 24, height: 24, fontSize: 10.5, background: personColorVar(c.author_id), color: '#fff' }}>
+                  {initials(c.author_name || '?')}
+                </span>
+              )}
+              <div className="comment-body">
+                <div className="comment-head">
+                  <span className="comment-author">{c.author_name || 'Alguém'}</span>
+                  <span className="comment-time">{fmtCommentTime(c.created_at)}</span>
+                  {c.author_id === user?.id && (
+                    <button type="button" className="comment-delete" onClick={() => handleDelete(c.id)} aria-label="Apagar comentário">&times;</button>
+                  )}
+                </div>
+                <div className="comment-text">{renderMessage(c.message, assignableProfiles)}</div>
               </div>
-              <div className="comment-text">{renderMessage(c.message, assignableProfiles)}</div>
             </div>
-          </div>
-        ))}
+          );
+        })}
       </div>
       <div className="comment-compose">
         <div className="comment-input-wrap">
@@ -161,9 +168,13 @@ export default function TaskComments({ taskId }) {
                   onMouseDown={(e) => e.preventDefault()}
                   onClick={() => pickMention(p)}
                 >
-                  <span className="avatar" style={{ width: 18, height: 18, fontSize: 8, background: personColorVar(p), color: '#fff' }}>
-                    {initials(p.name)}
-                  </span>
+                  {p.avatar_url ? (
+                    <img className="avatar avatar-img" style={{ width: 18, height: 18 }} src={p.avatar_url} alt="" />
+                  ) : (
+                    <span className="avatar" style={{ width: 18, height: 18, fontSize: 8, background: personColorVar(p), color: '#fff' }}>
+                      {initials(p.name)}
+                    </span>
+                  )}
                   {p.name}
                 </button>
               ))}
