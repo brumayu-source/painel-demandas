@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
 import Sidebar from './Sidebar.jsx';
 import Topbar from './Topbar.jsx';
+import ChatPanel from './ChatPanel.jsx';
 import BoardView from '../pages/BoardView.jsx';
 import ListView from '../pages/ListView.jsx';
 import OverviewView from '../pages/OverviewView.jsx';
@@ -109,6 +110,7 @@ export default function AppShell() {
           {effectiveView === 'admin' && <AdminView />}
         </div>
       </div>
+      <ChatPanel />
     </div>
   );
 }
