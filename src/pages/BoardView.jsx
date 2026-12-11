@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
-import { STAGES, stageColorVar, teamColorVar, categoryColorVar, personColorVar, daysDiff, todayStr, relDays, initials } from '../lib/format.js';
+import { STAGES, stageColorVar, teamColorVar, categoryColorVar, personColorVar, daysDiff, todayStr, relDays, initials, sortTasks } from '../lib/format.js';
 import { IconDots, IconInbox } from '../components/icons.jsx';
 import TaskModal from '../components/TaskModal.jsx';
 import FilterBar from '../components/FilterBar.jsx';
@@ -16,6 +16,7 @@ export default function BoardView({
   const [modalTask, setModalTask] = useState(undefined); // undefined = closed, null = new, obj = edit
   const [openMenuId, setOpenMenuId] = useState(null);
   const [dragId, setDragId] = useState(null);
+  const [sortBy, setSortBy] = useState('created');
   const allMode = selectedClientId === 'ALL';
 
   useEffect(() => {
@@ -61,10 +62,11 @@ export default function BoardView({
         activeAssigneeIds={activeAssigneeIds} setActiveAssigneeIds={setActiveAssigneeIds}
         activeCategoryIds={activeCategoryIds} setActiveCategoryIds={setActiveCategoryIds}
         activeClientIds={activeClientIds} setActiveClientIds={setActiveClientIds}
+        sortBy={sortBy} setSortBy={setSortBy}
       />
       <div className="board-cols">
       {STAGES.map((st) => {
-        const items = visible.filter((t) => t.stage === st.id);
+        const items = sortTasks(visible.filter((t) => t.stage === st.id), sortBy);
         return (
           <div
             key={st.id}
