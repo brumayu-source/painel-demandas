@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { usePresence } from '../context/PresenceContext.jsx';
 import { STAGES, stageColorVar, teamColorVar, categoryColorVar, personColorVar, daysDiff, todayStr, relDays, initials, sortTasks } from '../lib/format.js';
 import { IconDots, IconInbox, IconChecklist } from '../components/icons.jsx';
 import TaskModal from '../components/TaskModal.jsx';
@@ -13,6 +14,7 @@ export default function BoardView({
 }) {
   const { tasks, teams, clients, categories, assignableProfiles, selectedClientId, updateTask, canWrite } = useData();
   const toast = useToast();
+  const { isOnline } = usePresence();
   const [modalTask, setModalTask] = useState(undefined); // undefined = closed, null = new, obj = edit
   const [openMenuId, setOpenMenuId] = useState(null);
   const [dragId, setDragId] = useState(null);
@@ -146,8 +148,15 @@ export default function BoardView({
                       )}
                       {t.priority === 'alta' && <span className="priority-flag">● alta</span>}
                       {assignee && (
-                        <span className="avatar" title={assignee.name} style={{ background: personColorVar(assignee), color: '#fff' }}>
-                          {initials(assignee.name)}
+                        <span className="avatar-wrap" title={assignee.name}>
+                          {assignee.avatar_url ? (
+                            <img className="avatar avatar-img" src={assignee.avatar_url} alt="" />
+                          ) : (
+                            <span className="avatar" style={{ background: personColorVar(assignee), color: '#fff' }}>
+                              {initials(assignee.name)}
+                            </span>
+                          )}
+                          {isOnline(assignee.id) && <span className="presence-dot presence-dot-card" />}
                         </span>
                       )}
                       {subtaskTotal > 0 && (
