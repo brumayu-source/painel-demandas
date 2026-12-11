@@ -28,11 +28,11 @@ export function categoryColorVar(category) {
   return `var(--category-${(category.slot % 8) + 1})`;
 }
 
-export const PERSON_COLOR_COUNT = 8;
+export const PERSON_COLOR_COUNT = 9;
 
 // nome de cada cor da paleta --person-N, na ordem — usado nos botõezinhos de
 // escolha de cor lá na Administração
-export const PERSON_COLOR_NAMES = ['Roxo', 'Verde-água', 'Laranja', 'Azul', 'Rosa', 'Âmbar', 'Ciano', 'Verde'];
+export const PERSON_COLOR_NAMES = ['Roxo', 'Verde-água', 'Laranja', 'Azul', 'Rosa', 'Âmbar', 'Ciano', 'Verde', 'Marrom'];
 
 // cor do avatar de cada pessoa: se ela tiver uma cor escolhida à mão em
 // Administração > Usuários (profile.color_slot), usa essa sempre. Sem
