@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { STAGES, stageColorVar, teamColorVar, categoryColorVar, personColorVar, daysDiff, todayStr, relDays, initials, sortTasks } from '../lib/format.js';
-import { IconDots, IconInbox } from '../components/icons.jsx';
+import { IconDots, IconInbox, IconChecklist } from '../components/icons.jsx';
 import TaskModal from '../components/TaskModal.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 
@@ -97,6 +97,8 @@ export default function BoardView({
                   const cls = d < 0 ? 'crit' : d <= 3 ? 'warn' : '';
                   due = <span className={`due-pill ${cls}`}>{d < 0 ? 'atrasada · ' : ''}{relDays(t.due_date)}</span>;
                 }
+                const subtaskTotal = t.subtasks?.length || 0;
+                const subtaskDone = subtaskTotal ? t.subtasks.filter((s) => s.done).length : 0;
                 return (
                   <div
                     key={t.id}
@@ -146,6 +148,11 @@ export default function BoardView({
                       {assignee && (
                         <span className="avatar" title={assignee.name} style={{ background: personColorVar(assignee), color: '#fff' }}>
                           {initials(assignee.name)}
+                        </span>
+                      )}
+                      {subtaskTotal > 0 && (
+                        <span className={`subtask-pill${subtaskDone === subtaskTotal ? ' all-done' : ''}`}>
+                          <IconChecklist />{subtaskDone}/{subtaskTotal}
                         </span>
                       )}
                       {due}
