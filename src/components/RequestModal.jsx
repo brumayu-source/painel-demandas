@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
+import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { fmtBytes, MAX_ATTACHMENT_BYTES } from '../lib/format.js';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft.js';
@@ -8,6 +9,7 @@ const DRAFT_KEY = 'request_new';
 
 export default function RequestModal({ onClose }) {
   const { clients, categories, selectedClientId, createTask, uploadAttachment } = useData();
+  const { profile } = useAuth();
   const toast = useToast();
   const allMode = selectedClientId === 'ALL';
 
@@ -66,6 +68,10 @@ export default function RequestModal({ onClose }) {
       description: description.trim(),
       purpose: purpose.trim(),
       requested_due_date: requestedDueDate || null,
+      // quem está enviando a solicitação é o próprio solicitante — preenche
+      // sozinho o campo "Solicitante" do lado de quem vai triar, sem
+      // precisar perguntar o nome de novo aqui
+      requester_name: profile?.name || null,
       stage: 'solicitado',
       team_id: null,
       category_id: categoryId || null,
