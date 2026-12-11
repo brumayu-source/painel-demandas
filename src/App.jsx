@@ -2,6 +2,7 @@ import { AuthProvider, useAuth } from './context/AuthContext.jsx';
 import { DataProvider } from './context/DataContext.jsx';
 import { ToastProvider } from './context/ToastContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
+import { PresenceProvider } from './context/PresenceContext.jsx';
 import { supabaseConfigured } from './lib/supabase.js';
 import Login from './pages/Login.jsx';
 import AppShell from './components/AppShell.jsx';
@@ -20,9 +21,11 @@ function Gate() {
   if (!profile) return <div className="centered-msg">Carregando seu perfil…</div>;
 
   return (
-    <DataProvider>
-      <AppShell />
-    </DataProvider>
+    <PresenceProvider>
+      <DataProvider>
+        <AppShell />
+      </DataProvider>
+    </PresenceProvider>
   );
 }
 
