@@ -241,9 +241,13 @@ function ContentCard({ task, thumbUrl, imgCount, client, assignee, onClick }) {
           <span className="content-format-tag">{contentFormatLabel(task.content_format)}</span>
           {client && <span className="tname-sub">{client.name}</span>}
           {assignee && (
-            <span className="avatar" title={assignee.name} style={{ width: 18, height: 18, fontSize: 8.5, background: personColorVar(assignee), color: '#fff' }}>
-              {initials(assignee.name)}
-            </span>
+            assignee.avatar_url ? (
+              <img className="avatar avatar-img" title={assignee.name} style={{ width: 18, height: 18 }} src={assignee.avatar_url} alt="" />
+            ) : (
+              <span className="avatar" title={assignee.name} style={{ width: 18, height: 18, fontSize: 8.5, background: personColorVar(assignee), color: '#fff' }}>
+                {initials(assignee.name)}
+              </span>
+            )
           )}
         </div>
       </div>
