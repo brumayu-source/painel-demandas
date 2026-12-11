@@ -11,7 +11,7 @@ import { loadDraft, saveDraft, clearDraft } from '../lib/draft.js';
 
 export default function ContentModal({ task, onClose }) {
   const {
-    clients, teams, assignableProfiles, selectedClientId, categories,
+    clients, assignableProfiles, selectedClientId, categories,
     createTask, updateTask, deleteTask, canWrite,
     listAttachments, uploadAttachment, deleteAttachment, getAttachmentUrl,
     listFeedback, submitContentReview,
@@ -34,7 +34,6 @@ export default function ContentModal({ task, onClose }) {
   const [title, setTitle] = useState(draft?.title ?? task?.title ?? '');
   const [description, setDescription] = useState(draft?.description ?? task?.description ?? '');
   const [clientId, setClientId] = useState(draft?.clientId ?? task?.client_id ?? '');
-  const [teamId, setTeamId] = useState(draft?.teamId ?? task?.team_id ?? '');
   const [categoryId, setCategoryId] = useState(draft?.categoryId ?? task?.category_id ?? (categories.find((c) => c.name === 'Social Media')?.id || ''));
   const [assigneeId, setAssigneeId] = useState(draft?.assigneeId ?? task?.assignee_id ?? '');
   const [dueDate, setDueDate] = useState(draft?.dueDate ?? task?.due_date ?? '');
@@ -76,12 +75,12 @@ export default function ContentModal({ task, onClose }) {
     if (readOnly) return;
     const t = setTimeout(() => {
       saveDraft(draftKey, {
-        title, description, clientId, teamId, categoryId, assigneeId, dueDate, stage, priority,
+        title, description, clientId, categoryId, assigneeId, dueDate, stage, priority,
         contentFormat, artCopy, caption, videoUrl,
       });
     }, 400);
     return () => clearTimeout(t);
-  }, [readOnly, draftKey, title, description, clientId, teamId, categoryId, assigneeId, dueDate, stage, priority, contentFormat, artCopy, caption, videoUrl]);
+  }, [readOnly, draftKey, title, description, clientId, categoryId, assigneeId, dueDate, stage, priority, contentFormat, artCopy, caption, videoUrl]);
 
   // salva o rascunho do comentário de ajuste (viewer) localmente a cada mudança
   useEffect(() => {
@@ -136,8 +135,6 @@ export default function ContentModal({ task, onClose }) {
     toast('Arte removida.');
   }
 
-  const effectiveClientId = editing ? task.client_id : (allMode ? clientId : selectedClientId);
-  const teamsForClient = teams.filter((t) => t.client_id === effectiveClientId);
   const clientName = clients.find((c) => c.id === task?.client_id)?.name;
   const imageAttachments = attachments.filter((a) => (a.content_type || '').startsWith('image/'));
 
@@ -148,7 +145,6 @@ export default function ContentModal({ task, onClose }) {
     const fields = {
       title: title.trim(),
       description: description.trim(),
-      team_id: teamId || null,
       category_id: categoryId || null,
       assignee_id: assigneeId || null,
       due_date: dueDate || null,
@@ -245,7 +241,7 @@ export default function ContentModal({ task, onClose }) {
             <div className="field">
               <label htmlFor="f-client">Cliente</label>
               <select id="f-client" value={clientId} disabled={readOnly}
-                onChange={(e) => { setClientId(e.target.value); setTeamId(''); }}>
+                onChange={(e) => setClientId(e.target.value)}>
                 <option value="">Selecione o cliente…</option>
                 {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
               </select>
@@ -379,23 +375,14 @@ export default function ContentModal({ task, onClose }) {
                   placeholder="Contexto, links, observações…" onChange={(e) => setDescription(e.target.value)} />
               </div>
 
-              <div className="field-row">
-                <div className="field">
-                  <label htmlFor="f-team">Time</label>
-                  <select id="f-team" value={teamId} disabled={allMode && !editing && !clientId} onChange={(e) => setTeamId(e.target.value)}>
-                    <option value="">Sem time</option>
-                    {teamsForClient.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+              <div className="field">
+                <label htmlFor="f-assignee">Responsável</label>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                  {assigneeId && <span className="team-dot" style={{ background: personColorVar(assignableProfiles.find((p) => p.id === assigneeId)), flex: '0 0 auto' }} />}
+                  <select id="f-assignee" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+                    <option value="">Sem responsável</option>
+                    {assignableProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
                   </select>
-                </div>
-                <div className="field">
-                  <label htmlFor="f-assignee">Responsável</label>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                    {assigneeId && <span className="team-dot" style={{ background: personColorVar(assignableProfiles.find((p) => p.id === assigneeId)), flex: '0 0 auto' }} />}
-                    <select id="f-assignee" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                      <option value="">Sem responsável</option>
-                      {assignableProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
-                    </select>
-                  </div>
                 </div>
               </div>
               <div className="field">
