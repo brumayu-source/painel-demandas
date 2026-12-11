@@ -4,6 +4,7 @@ import { useData } from '../context/DataContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon } from './icons.jsx';
 import { initials, personColorVar, categoryColorVar } from '../lib/format.js';
+import ProfileModal from './ProfileModal.jsx';
 
 export default function Sidebar({
   view, setView,
@@ -17,6 +18,7 @@ export default function Sidebar({
   const { clients, selectedClient, selectedClientId, setSelectedClientId, teams, categories, tasks, assignableProfiles } = useData();
   const { theme, toggleTheme } = useTheme();
   const [switcherOpen, setSwitcherOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
   const allMode = selectedClientId === 'ALL';
 
   // conteúdo (social media) é um ambiente separado das demandas — não entra
@@ -219,13 +221,23 @@ export default function Sidebar({
       </div>
 
       <div className="side-footer">
-        <div className="side-whoami">{profile?.name} · {roleLabel(role)}</div>
+        <button type="button" className="side-whoami side-whoami-btn" onClick={() => setProfileOpen(true)}>
+          {profile?.avatar_url ? (
+            <img className="side-whoami-avatar" src={profile.avatar_url} alt="" />
+          ) : (
+            <span className="avatar" style={{ width: 20, height: 20, fontSize: 9, background: personColorVar(profile), color: '#fff' }}>
+              {initials(profile?.name)}
+            </span>
+          )}
+          <span>{profile?.name} · {roleLabel(role)}</span>
+        </button>
         <button className="side-theme-toggle" onClick={toggleTheme}>
           {theme === 'dark' ? <IconMoon /> : <IconSun />}
           {theme === 'dark' ? 'Modo escuro' : 'Modo claro'}
         </button>
         <button className="side-signout" onClick={signOut}><IconSignOut /> Sair</button>
       </div>
+      {profileOpen && profile?.id && <ProfileModal profileId={profile.id} onClose={() => setProfileOpen(false)} />}
     </div>
   );
 }
