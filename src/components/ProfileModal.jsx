@@ -1,8 +1,10 @@
 import { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { supabase } from '../lib/supabase.js';
 import { useData } from '../context/DataContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
+import { usePresence } from '../context/PresenceContext.jsx';
 import { initials, personColorVar, fmtDateLong } from '../lib/format.js';
 import { IconCamera } from './icons.jsx';
 
@@ -17,6 +19,7 @@ export default function ProfileModal({ profileId, onClose }) {
   const { clients } = useData();
   const { user, reloadProfile } = useAuth();
   const toast = useToast();
+  const { isOnline } = usePresence();
   const isOwn = profileId === user?.id;
 
   const [profile, setProfile] = useState(null);
@@ -129,7 +132,14 @@ export default function ProfileModal({ profileId, onClose }) {
   const clientName = (id) => clients.find((c) => c.id === id)?.name || 'sem cliente';
   const topClients = stats ? Object.entries(stats.byClient).sort((a, b) => b[1] - a[1]).slice(0, 3) : [];
 
-  return (
+  // usa um portal pro <body> — o ProfileModal é aberto tanto de dentro da
+  // sidebar (perfil próprio) quanto de dentro da tabela de usuários em
+  // Administração; sem o portal, o modal herdava a cor de texto clara do
+  // fundo escuro da sidebar (ou ficava preso no stacking/scroll daquele
+  // container), deixando "Perfil" e o nome com aparência "lavada"/rosada
+  // quando aberto a partir dali. Renderizando direto no body ele sempre fica
+  // isolado do contexto de onde foi chamado.
+  return createPortal(
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div className="modal profile-modal">
         <div className="modal-head">
@@ -150,6 +160,7 @@ export default function ProfileModal({ profileId, onClose }) {
                       {initials(profile.name)}
                     </span>
                   )}
+                  {isOnline(profile.id) && <span className="presence-dot presence-dot-xl" />}
                   {isOwn && (
                     <label className="profile-avatar-edit" title="Trocar foto">
                       <IconCamera />
@@ -232,7 +243,8 @@ export default function ProfileModal({ profileId, onClose }) {
           </div>
         </div>
       </div>
-    </div>
+    </div>,
+    document.body
   );
 }
 
