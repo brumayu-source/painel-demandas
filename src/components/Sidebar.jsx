@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
+import { usePresence } from '../context/PresenceContext.jsx';
 import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon } from './icons.jsx';
 import { initials, personColorVar, categoryColorVar } from '../lib/format.js';
 import ProfileModal from './ProfileModal.jsx';
@@ -17,6 +18,7 @@ export default function Sidebar({
   const { profile, role, isAdmin, canWrite, signOut } = useAuth();
   const { clients, selectedClient, selectedClientId, setSelectedClientId, teams, categories, tasks, assignableProfiles } = useData();
   const { theme, toggleTheme } = useTheme();
+  const { isOnline } = usePresence();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const allMode = selectedClientId === 'ALL';
@@ -211,7 +213,10 @@ export default function Sidebar({
           const on = activeAssigneeIds === null || activeAssigneeIds.includes(p.id);
           return (
             <button key={p.id} className={`team-filter-item${on ? '' : ' off'}`} onClick={() => toggleAssignee(p.id)}>
-              <span className="avatar" style={{ width: 18, height: 18, fontSize: 8.5, background: personColorVar(p), color: '#fff' }}>{initials(p.name)}</span>
+              <span className="avatar-wrap">
+                <span className="avatar" style={{ width: 18, height: 18, fontSize: 8.5, background: personColorVar(p), color: '#fff' }}>{initials(p.name)}</span>
+                {isOnline(p.id) && <span className="presence-dot presence-dot-sm" />}
+              </span>
               <span className="tname">{p.name}</span>
               <span className="tcount mono">{assigneeCounts[p.id] || 0}</span>
             </button>
