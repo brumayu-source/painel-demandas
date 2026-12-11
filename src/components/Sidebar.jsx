@@ -11,7 +11,6 @@ import ProfileModal from './ProfileModal.jsx';
 export default function Sidebar({
   view, setView,
   activeTeamIds, setActiveTeamIds,
-  activeAssigneeIds, setActiveAssigneeIds,
   activeClientIds, setActiveClientIds,
   activeCategoryIds, setActiveCategoryIds,
   onNewTask, open, onClose,
@@ -31,9 +30,6 @@ export default function Sidebar({
 
   const activeCounts = {};
   teams.forEach((t) => { activeCounts[t.id] = demandas.filter((x) => x.team_id === t.id && x.stage !== 'done').length; });
-
-  const assigneeCounts = {};
-  assignableProfiles.forEach((p) => { assigneeCounts[p.id] = demandas.filter((x) => x.assignee_id === p.id && x.stage !== 'done').length; });
 
   const clientCounts = {};
   clients.forEach((c) => { clientCounts[c.id] = demandas.filter((x) => x.client_id === c.id && x.stage !== 'done').length; });
@@ -55,17 +51,6 @@ export default function Sidebar({
       let next = has ? activeTeamIds.filter((x) => x !== id) : [...activeTeamIds, id];
       if (next.length === teams.length) next = null;
       setActiveTeamIds(next);
-    }
-  }
-
-  function toggleAssignee(id) {
-    if (activeAssigneeIds === null) {
-      setActiveAssigneeIds(assignableProfiles.map((p) => p.id).filter((x) => x !== id));
-    } else {
-      const has = activeAssigneeIds.includes(id);
-      let next = has ? activeAssigneeIds.filter((x) => x !== id) : [...activeAssigneeIds, id];
-      if (next.length === assignableProfiles.length) next = null;
-      setActiveAssigneeIds(next);
     }
   }
 
@@ -209,38 +194,37 @@ export default function Sidebar({
         </>
       )}
 
+      {/* Responsável agora é a lista de conversas, estilo Slack: clicar em
+          qualquer parte da linha (nome, foto, espaço vazio) abre o chat 1:1
+          com a pessoa. O filtro por responsável já existe na FilterBar (barra
+          de filtros no topo), então essa lista aqui não filtra mais nada. */}
       <div className="side-section-label">Responsável</div>
       <div className="team-filter-list">
         {assignableProfiles.map((p) => {
-          const on = activeAssigneeIds === null || activeAssigneeIds.includes(p.id);
           const unread = unreadCount(p.id);
           return (
-            <div
+            <button
               key={p.id}
-              className={`team-filter-item${on ? '' : ' off'}`}
-              role="button"
-              tabIndex={0}
-              onClick={() => toggleAssignee(p.id)}
-              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleAssignee(p.id); } }}
+              type="button"
+              className="team-filter-item"
+              title={`Conversar com ${p.name}`}
+              onClick={() => openWithUser(p.id)}
             >
-              <button
-                type="button"
-                className="avatar-wrap avatar-wrap-btn"
-                title={`Conversar com ${p.name}`}
-                onClick={(e) => { e.stopPropagation(); openWithUser(p.id); }}
-              >
+              <span className="avatar-wrap">
                 {p.avatar_url ? (
                   <img className="avatar avatar-img" style={{ width: 18, height: 18 }} src={p.avatar_url} alt="" />
                 ) : (
                   <span className="avatar" style={{ width: 18, height: 18, fontSize: 8.5, background: personColorVar(p), color: '#fff' }}>{initials(p.name)}</span>
                 )}
                 {isOnline(p.id) && <span className="presence-dot presence-dot-sm" />}
-              </button>
-              <span className="tname">{p.name}</span>
-              <span className={`tcount mono${unread > 0 ? ' tcount-unread' : ''}`} title={unread > 0 ? `${unread} mensagem${unread > 1 ? 's' : ''} não lida${unread > 1 ? 's' : ''}` : undefined}>
-                {unread > 0 ? unread : (assigneeCounts[p.id] || 0)}
               </span>
-            </div>
+              <span className="tname">{p.name}</span>
+              {unread > 0 && (
+                <span className="tcount mono tcount-unread" title={`${unread} mensagem${unread > 1 ? 's' : ''} não lida${unread > 1 ? 's' : ''}`}>
+                  {unread}
+                </span>
+              )}
+            </button>
           );
         })}
         {assignableProfiles.length === 0 && <div className="empty-mini" style={{ padding: '6px 10px' }}>Ninguém ainda.</div>}
