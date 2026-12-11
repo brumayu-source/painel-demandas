@@ -35,6 +35,8 @@ export default function TaskModal({ task, onClose }) {
   const [dueDate, setDueDate] = useState(draft?.dueDate ?? task?.due_date ?? '');
   const [stage, setStage] = useState(draft?.stage ?? task?.stage ?? 'todo');
   const [priority, setPriority] = useState(draft?.priority ?? task?.priority ?? 'normal');
+  const [subtasks, setSubtasks] = useState(draft?.subtasks ?? task?.subtasks ?? []);
+  const [newSubtaskText, setNewSubtaskText] = useState('');
   const [saving, setSaving] = useState(false);
 
   const [attachments, setAttachments] = useState([]);
@@ -61,10 +63,10 @@ export default function TaskModal({ task, onClose }) {
   useEffect(() => {
     if (readOnly) return;
     const t = setTimeout(() => {
-      saveDraft(draftKey, { title, description, clientId, teamId, categoryId, assigneeId, dueDate, stage, priority });
+      saveDraft(draftKey, { title, description, clientId, teamId, categoryId, assigneeId, dueDate, stage, priority, subtasks });
     }, 400);
     return () => clearTimeout(t);
-  }, [readOnly, draftKey, title, description, clientId, teamId, categoryId, assigneeId, dueDate, stage, priority]);
+  }, [readOnly, draftKey, title, description, clientId, teamId, categoryId, assigneeId, dueDate, stage, priority, subtasks]);
 
   function handleClose() {
     clearDraft(draftKey);
@@ -74,7 +76,7 @@ export default function TaskModal({ task, onClose }) {
   // só interrompe o fechamento quando tem algo que seria perdido de verdade —
   // sem isso, confirmar toda vez vira só um clique extra sem sentido
   const isDirty = readOnly ? false : !editing
-    ? Boolean(title.trim() || description.trim() || teamId || categoryId || assigneeId || dueDate || priority !== 'normal' || stage !== 'todo' || pendingFiles.length)
+    ? Boolean(title.trim() || description.trim() || teamId || categoryId || assigneeId || dueDate || priority !== 'normal' || stage !== 'todo' || pendingFiles.length || subtasks.length)
     : (
       title !== (task.title || '') ||
       description !== (task.description || '') ||
@@ -83,7 +85,8 @@ export default function TaskModal({ task, onClose }) {
       assigneeId !== (task.assignee_id || '') ||
       dueDate !== (task.due_date || '') ||
       stage !== task.stage ||
-      priority !== task.priority
+      priority !== task.priority ||
+      JSON.stringify(subtasks) !== JSON.stringify(task.subtasks || [])
     );
 
   const [confirmOpen, setConfirmOpen] = useState(false);
@@ -137,6 +140,24 @@ export default function TaskModal({ task, onClose }) {
     if (error) toast('Não foi possível baixar: ' + error.message);
   }
 
+  // subtarefas (checklist) — vivem dentro do próprio registro da demanda
+  // (coluna subtasks, jsonb), então editar aqui é só mexer no array local;
+  // quem persiste de fato é o handleSave (ou, ao editar, o próximo Salvar)
+  function addSubtask() {
+    const text = newSubtaskText.trim();
+    if (!text) return;
+    setSubtasks((prev) => [...prev, { id: crypto.randomUUID(), text, done: false }]);
+    setNewSubtaskText('');
+  }
+
+  function toggleSubtask(id) {
+    setSubtasks((prev) => prev.map((s) => (s.id === id ? { ...s, done: !s.done } : s)));
+  }
+
+  function removeSubtask(id) {
+    setSubtasks((prev) => prev.filter((s) => s.id !== id));
+  }
+
   // qual cliente vale pra filtrar o dropdown de Time: o da própria tarefa
   // (fixo, ao editar) ou o escolhido acima (ao criar em "Todos os clientes")
   const effectiveClientId = editing ? task.client_id : (allMode ? clientId : selectedClientId);
@@ -156,6 +177,7 @@ export default function TaskModal({ task, onClose }) {
       due_date: dueDate || null,
       stage,
       priority,
+      subtasks,
       ...(!editing && allMode ? { client_id: clientId } : {}),
     };
     const result = editing ? await updateTask(task.id, fields) : await createTask(fields);
@@ -317,6 +339,39 @@ export default function TaskModal({ task, onClose }) {
                 <label htmlFor="f-desc">Descrição</label>
                 <textarea id="f-desc" value={description} disabled={readOnly} style={{ minHeight: 110 }}
                   placeholder="Detalhes, contexto, links…" onChange={(e) => setDescription(e.target.value)} />
+              </div>
+              <div className="field">
+                <label>Subtarefas{subtasks.length > 0 ? ` — ${subtasks.filter((s) => s.done).length}/${subtasks.length}` : ''}</label>
+                <div className="subtask-list">
+                  {subtasks.map((s) => (
+                    <div className="subtask-item" key={s.id}>
+                      <button
+                        type="button"
+                        className={`subtask-checkbox${s.done ? ' on' : ''}`}
+                        disabled={readOnly}
+                        onClick={() => toggleSubtask(s.id)}
+                        aria-label={s.done ? 'Marcar como não feita' : 'Marcar como feita'}
+                      />
+                      <span className={`subtask-text${s.done ? ' done' : ''}`}>{s.text}</span>
+                      {!readOnly && (
+                        <button type="button" className="subtask-remove" onClick={() => removeSubtask(s.id)} aria-label="Remover subtarefa">&times;</button>
+                      )}
+                    </div>
+                  ))}
+                  {subtasks.length === 0 && <div className="empty-mini">Nenhuma subtarefa ainda.</div>}
+                </div>
+                {!readOnly && (
+                  <div className="subtask-add-row">
+                    <input
+                      type="text"
+                      value={newSubtaskText}
+                      placeholder="Adicionar subtarefa…"
+                      onChange={(e) => setNewSubtaskText(e.target.value)}
+                      onKeyDown={(e) => { if (e.key === 'Enter') { e.preventDefault(); addSubtask(); } }}
+                    />
+                    <button type="button" className="btn btn-ghost" onClick={addSubtask}>+ Adicionar</button>
+                  </div>
+                )}
               </div>
               <div className="field">
                 <label>Anexos</label>
