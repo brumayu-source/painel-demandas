@@ -58,6 +58,7 @@ export default function SolicitacoesView() {
                 {categoryById(t.category_id).name}
               </span>
             )}
+            {t.requester_name && <p className="request-desc"><strong>Solicitante:</strong> {t.requester_name}</p>}
             {t.description && <p className="request-desc">{t.description}</p>}
             {t.purpose && <p className="request-purpose"><strong>Propósito:</strong> {t.purpose}</p>}
             {t.requested_due_date && (
