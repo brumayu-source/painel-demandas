@@ -8,7 +8,7 @@ import TaskComments from './TaskComments.jsx';
 
 export default function TaskModal({ task, onClose }) {
   const {
-    clients, teams, assignableProfiles, selectedClientId, categories,
+    clients, assignableProfiles, selectedClientId, categories,
     createTask, updateTask, deleteTask, canWrite,
     listAttachments, uploadAttachment, deleteAttachment, downloadAttachment,
   } = useData();
@@ -29,9 +29,9 @@ export default function TaskModal({ task, onClose }) {
   const [title, setTitle] = useState(draft?.title ?? task?.title ?? '');
   const [description, setDescription] = useState(draft?.description ?? task?.description ?? '');
   const [clientId, setClientId] = useState(draft?.clientId ?? task?.client_id ?? '');
-  const [teamId, setTeamId] = useState(draft?.teamId ?? task?.team_id ?? '');
   const [categoryId, setCategoryId] = useState(draft?.categoryId ?? task?.category_id ?? '');
   const [assigneeId, setAssigneeId] = useState(draft?.assigneeId ?? task?.assignee_id ?? '');
+  const [requesterName, setRequesterName] = useState(draft?.requesterName ?? task?.requester_name ?? '');
   const [dueDate, setDueDate] = useState(draft?.dueDate ?? task?.due_date ?? '');
   const [stage, setStage] = useState(draft?.stage ?? task?.stage ?? 'todo');
   const [priority, setPriority] = useState(draft?.priority ?? task?.priority ?? 'normal');
@@ -63,10 +63,10 @@ export default function TaskModal({ task, onClose }) {
   useEffect(() => {
     if (readOnly) return;
     const t = setTimeout(() => {
-      saveDraft(draftKey, { title, description, clientId, teamId, categoryId, assigneeId, dueDate, stage, priority, subtasks });
+      saveDraft(draftKey, { title, description, clientId, categoryId, assigneeId, requesterName, dueDate, stage, priority, subtasks });
     }, 400);
     return () => clearTimeout(t);
-  }, [readOnly, draftKey, title, description, clientId, teamId, categoryId, assigneeId, dueDate, stage, priority, subtasks]);
+  }, [readOnly, draftKey, title, description, clientId, categoryId, assigneeId, requesterName, dueDate, stage, priority, subtasks]);
 
   function handleClose() {
     clearDraft(draftKey);
@@ -76,13 +76,13 @@ export default function TaskModal({ task, onClose }) {
   // só interrompe o fechamento quando tem algo que seria perdido de verdade —
   // sem isso, confirmar toda vez vira só um clique extra sem sentido
   const isDirty = readOnly ? false : !editing
-    ? Boolean(title.trim() || description.trim() || teamId || categoryId || assigneeId || dueDate || priority !== 'normal' || stage !== 'todo' || pendingFiles.length || subtasks.length)
+    ? Boolean(title.trim() || description.trim() || categoryId || assigneeId || requesterName.trim() || dueDate || priority !== 'normal' || stage !== 'todo' || pendingFiles.length || subtasks.length)
     : (
       title !== (task.title || '') ||
       description !== (task.description || '') ||
-      teamId !== (task.team_id || '') ||
       categoryId !== (task.category_id || '') ||
       assigneeId !== (task.assignee_id || '') ||
+      requesterName !== (task.requester_name || '') ||
       dueDate !== (task.due_date || '') ||
       stage !== task.stage ||
       priority !== task.priority ||
@@ -158,10 +158,6 @@ export default function TaskModal({ task, onClose }) {
     setSubtasks((prev) => prev.filter((s) => s.id !== id));
   }
 
-  // qual cliente vale pra filtrar o dropdown de Time: o da própria tarefa
-  // (fixo, ao editar) ou o escolhido acima (ao criar em "Todos os clientes")
-  const effectiveClientId = editing ? task.client_id : (allMode ? clientId : selectedClientId);
-  const teamsForClient = teams.filter((t) => t.client_id === effectiveClientId);
   const clientName = clients.find((c) => c.id === task?.client_id)?.name;
 
   async function handleSave() {
@@ -171,9 +167,9 @@ export default function TaskModal({ task, onClose }) {
     const fields = {
       title: title.trim(),
       description: description.trim(),
-      team_id: teamId || null,
       category_id: categoryId || null,
       assignee_id: assigneeId || null,
+      requester_name: requesterName.trim() || null,
       due_date: dueDate || null,
       stage,
       priority,
@@ -217,6 +213,7 @@ export default function TaskModal({ task, onClose }) {
           team_id: snapshot.team_id,
           category_id: snapshot.category_id,
           assignee_id: snapshot.assignee_id,
+          requester_name: snapshot.requester_name,
           due_date: snapshot.due_date,
           stage: snapshot.stage,
           priority: snapshot.priority,
@@ -247,12 +244,13 @@ export default function TaskModal({ task, onClose }) {
               <p className="hint" style={{ marginTop: 0 }}>Essa demanda está arquivada — não aparece no Quadro/Lista. Desarquive pra voltar a mexer nela normalmente.</p>
             </div>
           )}
-          {isSolicitacao && (task.purpose || task.requested_due_date) && (
+          {isSolicitacao && (task.purpose || task.requested_due_date || task.requester_name) && (
             <div className="callout-solicitacao">
               <strong>Pedido do cliente</strong>
+              {task.requester_name && <p><strong>Solicitante:</strong> {task.requester_name}</p>}
               {task.purpose && <p><strong>Propósito:</strong> {task.purpose}</p>}
               {task.requested_due_date && <p><strong>Prazo sugerido:</strong> {fmtDateLong(task.requested_due_date)}</p>}
-              <p className="hint">Preencha time, responsável, prioridade e prazo abaixo e mude o status pra "A Fazer" pra aprovar.</p>
+              <p className="hint">Preencha responsável, prioridade e prazo abaixo e mude o status pra "A Fazer" pra aprovar.</p>
             </div>
           )}
 
@@ -274,18 +272,16 @@ export default function TaskModal({ task, onClose }) {
                 <div className="field">
                   <label htmlFor="f-client">Cliente</label>
                   <select id="f-client" value={clientId} disabled={readOnly}
-                    onChange={(e) => { setClientId(e.target.value); setTeamId(''); }}>
+                    onChange={(e) => setClientId(e.target.value)}>
                     <option value="">Selecione…</option>
                     {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
               )}
               <div className="field">
-                <label htmlFor="f-team">Time</label>
-                <select id="f-team" value={teamId} disabled={readOnly || (allMode && !editing && !clientId)} onChange={(e) => setTeamId(e.target.value)}>
-                  <option value="">Sem time</option>
-                  {teamsForClient.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
-                </select>
+                <label htmlFor="f-requester">Solicitante</label>
+                <input id="f-requester" type="text" value={requesterName} disabled={readOnly}
+                  placeholder="Quem pediu essa demanda…" onChange={(e) => setRequesterName(e.target.value)} />
               </div>
               <div className="field">
                 <label htmlFor="f-assignee">Responsável</label>
