@@ -89,9 +89,13 @@ export default function ArchivedView() {
                       </span>
                     )}
                     {assignee && (
-                      <span className="avatar" title={assignee.name} style={{ background: personColorVar(assignee), color: '#fff' }}>
-                        {initials(assignee.name)}
-                      </span>
+                      assignee.avatar_url ? (
+                        <img className="avatar avatar-img" title={assignee.name} src={assignee.avatar_url} alt="" />
+                      ) : (
+                        <span className="avatar" title={assignee.name} style={{ background: personColorVar(assignee), color: '#fff' }}>
+                          {initials(assignee.name)}
+                        </span>
+                      )
                     )}
                     {t.completed_at && <span className="request-due" style={{ margin: 0 }}>Concluída em {fmtDateLong(t.completed_at)}</span>}
                   </div>
