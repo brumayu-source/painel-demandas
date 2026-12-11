@@ -206,3 +206,31 @@ export const IconSignOut = () => (
     }
   />
 );
+
+
+export const IconChecklist = () => (
+  <Icon
+    paths={
+      <>
+        <rect x="3" y="3.2" width="5.6" height="5.6" rx="1.2" />
+        <path d="M4.4 6l1 1.2 1.8-2.2" />
+        <path d="M11 6h5.6" />
+        <rect x="3" y="11.8" width="5.6" height="5.6" rx="1.2" />
+        <path d="M11 14.6h5.6" />
+      </>
+    }
+  />
+);
+
+
+export const IconCamera = () => (
+  <Icon
+    size={13}
+    paths={
+      <>
+        <path d="M3 7.2a1 1 0 0 1 1-1h1.3l.8-1.3a1 1 0 0 1 .85-.5h3.9a1 1 0 0 1 .85.5l.8 1.3H14a1 1 0 0 1 1 1V15a1 1 0 0 1-1 1H4a1 1 0 0 1-1-1V7.2z" />
+        <circle cx="9" cy="11" r="2.6" />
+      </>
+    }
+  />
+);
