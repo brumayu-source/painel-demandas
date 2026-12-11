@@ -5,18 +5,16 @@ import { useTheme } from '../context/ThemeContext.jsx';
 import { usePresence } from '../context/PresenceContext.jsx';
 import { useMessages } from '../context/MessagesContext.jsx';
 import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon } from './icons.jsx';
-import { initials, personColorVar, categoryColorVar } from '../lib/format.js';
+import { initials, personColorVar } from '../lib/format.js';
 import ProfileModal from './ProfileModal.jsx';
 
 export default function Sidebar({
   view, setView,
-  activeTeamIds, setActiveTeamIds,
-  activeClientIds, setActiveClientIds,
-  activeCategoryIds, setActiveCategoryIds,
+  setActiveClientIds,
   onNewTask, open, onClose,
 }) {
   const { profile, role, isAdmin, canWrite, signOut } = useAuth();
-  const { clients, selectedClient, selectedClientId, setSelectedClientId, teams, categories, tasks, assignableProfiles } = useData();
+  const { clients, selectedClient, selectedClientId, setSelectedClientId, tasks, assignableProfiles } = useData();
   const { theme, toggleTheme } = useTheme();
   const { isOnline } = usePresence();
   const { openWithUser, unreadCount } = useMessages();
@@ -25,56 +23,14 @@ export default function Sidebar({
   const allMode = selectedClientId === 'ALL';
 
   // conteúdo (social media) é um ambiente separado das demandas — não entra
-  // nas contagens de time/responsável/cliente/categoria/arquivadas daqui
+  // nas contagens de responsável/arquivadas daqui. Os filtros de time,
+  // cliente e categoria ficaram só na barra de filtros do topo (FilterBar),
+  // que já cobre as mesmas dimensões sem duplicar essa lista aqui.
   const demandas = tasks.filter((t) => !t.content_format);
-
-  const activeCounts = {};
-  teams.forEach((t) => { activeCounts[t.id] = demandas.filter((x) => x.team_id === t.id && x.stage !== 'done').length; });
-
-  const clientCounts = {};
-  clients.forEach((c) => { clientCounts[c.id] = demandas.filter((x) => x.client_id === c.id && x.stage !== 'done').length; });
-
-  const categoryCounts = {};
-  categories.forEach((c) => { categoryCounts[c.id] = demandas.filter((x) => x.category_id === c.id && x.stage !== 'done').length; });
-
-  const clientById = (id) => clients.find((c) => c.id === id);
 
   const solicitacoesCount = demandas.filter((t) => t.stage === 'solicitado').length;
   const archivedCount = demandas.filter((t) => t.archived).length;
   const conteudoCount = tasks.filter((t) => t.content_format && t.stage === 'aprovacao' && !t.archived).length;
-
-  function toggleTeam(id) {
-    if (activeTeamIds === null) {
-      setActiveTeamIds(teams.map((t) => t.id).filter((x) => x !== id));
-    } else {
-      const has = activeTeamIds.includes(id);
-      let next = has ? activeTeamIds.filter((x) => x !== id) : [...activeTeamIds, id];
-      if (next.length === teams.length) next = null;
-      setActiveTeamIds(next);
-    }
-  }
-
-  function toggleClient(id) {
-    if (activeClientIds === null) {
-      setActiveClientIds(clients.map((c) => c.id).filter((x) => x !== id));
-    } else {
-      const has = activeClientIds.includes(id);
-      let next = has ? activeClientIds.filter((x) => x !== id) : [...activeClientIds, id];
-      if (next.length === clients.length) next = null;
-      setActiveClientIds(next);
-    }
-  }
-
-  function toggleCategory(id) {
-    if (activeCategoryIds === null) {
-      setActiveCategoryIds(categories.map((c) => c.id).filter((x) => x !== id));
-    } else {
-      const has = activeCategoryIds.includes(id);
-      let next = has ? activeCategoryIds.filter((x) => x !== id) : [...activeCategoryIds, id];
-      if (next.length === categories.length) next = null;
-      setActiveCategoryIds(next);
-    }
-  }
 
   return (
     <div id="sidebar" className={open ? 'mobile-open' : ''}>
@@ -142,59 +98,7 @@ export default function Sidebar({
         )}
       </nav>
 
-      {allMode && (
-        <>
-          <div className="side-section-label">Clientes</div>
-          <div className="team-filter-list">
-            {clients.map((c) => {
-              const on = activeClientIds === null || activeClientIds.includes(c.id);
-              return (
-                <button key={c.id} className={`team-filter-item${on ? '' : ' off'}`} onClick={() => toggleClient(c.id)}>
-                  <span className="tname">{c.name}</span>
-                  <span className="tcount mono">{clientCounts[c.id] || 0}</span>
-                </button>
-              );
-            })}
-            {clients.length === 0 && <div className="empty-mini" style={{ padding: '6px 10px' }}>Nenhum cliente ainda.</div>}
-          </div>
-        </>
-      )}
-
-      <div className="side-section-label">Times</div>
-      <div className="team-filter-list">
-        {teams.map((t) => {
-          const on = activeTeamIds === null || activeTeamIds.includes(t.id);
-          const c = allMode ? clientById(t.client_id) : null;
-          return (
-            <button key={t.id} className={`team-filter-item${on ? '' : ' off'}`} onClick={() => toggleTeam(t.id)}>
-              <span className="team-dot" style={{ background: `var(--team-${(t.slot % 8) + 1})` }} />
-              <span className="tname">{t.name}{c && <span className="tname-sub"> · {c.name}</span>}</span>
-              <span className="tcount mono">{activeCounts[t.id] || 0}</span>
-            </button>
-          );
-        })}
-        {teams.length === 0 && <div className="empty-mini" style={{ padding: '6px 10px' }}>Nenhum time ainda.</div>}
-      </div>
-
-      {categories.length > 0 && (
-        <>
-          <div className="side-section-label">Categorias</div>
-          <div className="team-filter-list">
-            {categories.map((c) => {
-              const on = activeCategoryIds === null || activeCategoryIds.includes(c.id);
-              return (
-                <button key={c.id} className={`team-filter-item${on ? '' : ' off'}`} onClick={() => toggleCategory(c.id)}>
-                  <span className="team-dot" style={{ background: categoryColorVar(c) }} />
-                  <span className="tname">{c.name}</span>
-                  <span className="tcount mono">{categoryCounts[c.id] || 0}</span>
-                </button>
-              );
-            })}
-          </div>
-        </>
-      )}
-
-      {/* Responsável agora é a lista de conversas, estilo Slack: clicar em
+      {/* Responsável é a lista de conversas, estilo Slack: clicar em
           qualquer parte da linha (nome, foto, espaço vazio) abre o chat 1:1
           com a pessoa. O filtro por responsável já existe na FilterBar (barra
           de filtros no topo), então essa lista aqui não filtra mais nada. */}
