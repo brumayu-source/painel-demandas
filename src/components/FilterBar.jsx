@@ -87,9 +87,13 @@ export default function FilterBar({
                         >
                           <span className="filter-check" aria-hidden="true" />
                           {d.key === 'assignee' && (
-                            <span className="avatar" style={{ width: 17, height: 17, fontSize: 8, background: personColorVar(item), color: '#fff' }}>
-                              {initials(item.name)}
-                            </span>
+                            item.avatar_url ? (
+                              <img className="avatar avatar-img" style={{ width: 17, height: 17 }} src={item.avatar_url} alt="" />
+                            ) : (
+                              <span className="avatar" style={{ width: 17, height: 17, fontSize: 8, background: personColorVar(item), color: '#fff' }}>
+                                {initials(item.name)}
+                              </span>
+                            )
                           )}
                           {d.key === 'team' && <span className="team-dot" style={{ background: `var(--team-${(item.slot % 8) + 1})` }} />}
                           {d.key === 'category' && <span className="team-dot" style={{ background: categoryColorVar(item) }} />}
