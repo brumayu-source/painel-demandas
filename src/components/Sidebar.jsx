@@ -3,6 +3,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { usePresence } from '../context/PresenceContext.jsx';
+import { useMessages } from '../context/MessagesContext.jsx';
 import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon } from './icons.jsx';
 import { initials, personColorVar, categoryColorVar } from '../lib/format.js';
 import ProfileModal from './ProfileModal.jsx';
@@ -19,6 +20,7 @@ export default function Sidebar({
   const { clients, selectedClient, selectedClientId, setSelectedClientId, teams, categories, tasks, assignableProfiles } = useData();
   const { theme, toggleTheme } = useTheme();
   const { isOnline } = usePresence();
+  const { openWithUser, unreadCount } = useMessages();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const allMode = selectedClientId === 'ALL';
@@ -211,15 +213,34 @@ export default function Sidebar({
       <div className="team-filter-list">
         {assignableProfiles.map((p) => {
           const on = activeAssigneeIds === null || activeAssigneeIds.includes(p.id);
+          const unread = unreadCount(p.id);
           return (
-            <button key={p.id} className={`team-filter-item${on ? '' : ' off'}`} onClick={() => toggleAssignee(p.id)}>
-              <span className="avatar-wrap">
-                <span className="avatar" style={{ width: 18, height: 18, fontSize: 8.5, background: personColorVar(p), color: '#fff' }}>{initials(p.name)}</span>
+            <div
+              key={p.id}
+              className={`team-filter-item${on ? '' : ' off'}`}
+              role="button"
+              tabIndex={0}
+              onClick={() => toggleAssignee(p.id)}
+              onKeyDown={(e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggleAssignee(p.id); } }}
+            >
+              <button
+                type="button"
+                className="avatar-wrap avatar-wrap-btn"
+                title={`Conversar com ${p.name}`}
+                onClick={(e) => { e.stopPropagation(); openWithUser(p.id); }}
+              >
+                {p.avatar_url ? (
+                  <img className="avatar avatar-img" style={{ width: 18, height: 18 }} src={p.avatar_url} alt="" />
+                ) : (
+                  <span className="avatar" style={{ width: 18, height: 18, fontSize: 8.5, background: personColorVar(p), color: '#fff' }}>{initials(p.name)}</span>
+                )}
                 {isOnline(p.id) && <span className="presence-dot presence-dot-sm" />}
-              </span>
+              </button>
               <span className="tname">{p.name}</span>
-              <span className="tcount mono">{assigneeCounts[p.id] || 0}</span>
-            </button>
+              <span className={`tcount mono${unread > 0 ? ' tcount-unread' : ''}`} title={unread > 0 ? `${unread} mensagem${unread > 1 ? 's' : ''} não lida${unread > 1 ? 's' : ''}` : undefined}>
+                {unread > 0 ? unread : (assigneeCounts[p.id] || 0)}
+              </span>
+            </div>
           );
         })}
         {assignableProfiles.length === 0 && <div className="empty-mini" style={{ padding: '6px 10px' }}>Ninguém ainda.</div>}
