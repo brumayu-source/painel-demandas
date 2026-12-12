@@ -4,6 +4,7 @@ import { ToastProvider } from './context/ToastContext.jsx';
 import { ThemeProvider } from './context/ThemeContext.jsx';
 import { PresenceProvider } from './context/PresenceContext.jsx';
 import { MessagesProvider } from './context/MessagesContext.jsx';
+import { MentionsProvider } from './context/MentionsContext.jsx';
 import { supabaseConfigured } from './lib/supabase.js';
 import Login from './pages/Login.jsx';
 import AppShell from './components/AppShell.jsx';
@@ -24,9 +25,11 @@ function Gate() {
   return (
     <PresenceProvider>
       <MessagesProvider>
-        <DataProvider>
-          <AppShell />
-        </DataProvider>
+        <MentionsProvider>
+          <DataProvider>
+            <AppShell />
+          </DataProvider>
+        </MentionsProvider>
       </MessagesProvider>
     </PresenceProvider>
   );
