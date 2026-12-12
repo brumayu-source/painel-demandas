@@ -51,11 +51,12 @@ export default function OverviewView() {
         <StatTile
           label="Demandas ativas"
           value={stats.active.length}
+          tone="accent"
           sub={stats.overdue.length ? `${stats.overdue.length} atrasada${stats.overdue.length === 1 ? '' : 's'}` : 'tudo em dia'}
         />
         <StatTile label="Atrasadas" value={stats.overdue.length} tone={stats.overdue.length ? 'crit' : null} sub="prazo já vencido" />
         <StatTile label="Concluídas (7 dias)" value={stats.last7.length} tone={stats.last7.length ? 'good' : null} sub="últimos 7 dias" />
-        <StatTile label="Progresso geral" value={stats.progressPct + '%'} sub={`${stats.done.length} de ${workingTasks.length} concluídas`} />
+        <StatTile label="Progresso geral" value={stats.progressPct + '%'} tone="plum" sub={`${stats.done.length} de ${workingTasks.length} concluídas`} />
       </div>
 
       <div className="panel-grid">
