@@ -105,13 +105,13 @@ export default function BoardView({
                   <div
                     key={t.id}
                     className="card"
+                    style={{ borderLeftColor: teamColorVar(team) }}
                     draggable={canWrite}
                     onDragStart={() => setDragId(t.id)}
                     onDragEnd={() => setDragId(null)}
                     onClick={(e) => { if (!e.target.closest('[data-stop]')) setModalTask(t); }}
                   >
                     <div className="card-top">
-                      <span className="card-team-bar" style={{ background: teamColorVar(team) }} />
                       <span className="card-title">{t.title}</span>
                       {canWrite && (
                         <button
