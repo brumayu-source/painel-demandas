@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
 import {
-  contentFormatLabel, contentStatusLabel, contentStatusColorVar, personColorVar, initials,
+  contentFormatLabel, contentStatusLabel, contentStatusColorVar, personColorVar, initials, relDays,
   MONTHS_LONG, WEEKDAYS_SHORT, buildCalendarWeeks,
 } from '../lib/format.js';
 import { IconPlay, IconContent, IconChevronLeft, IconChevronRight } from '../components/icons.jsx';
@@ -19,6 +19,10 @@ export default function ConteudoView({
   const [thumbByTask, setThumbByTask] = useState({});
   const [cal, setCal] = useState(() => { const d = new Date(); return { year: d.getFullYear(), month: d.getMonth() }; });
   const [showArchived, setShowArchived] = useState(false);
+  // calendário é ótimo pra planejar prazos, mas péssimo pra enxergar a arte
+  // em si (cada dia vira uma caixinha de 18px) — a Grade existe pra isso:
+  // todo o conteúdo do período, com a miniatura em destaque, estilo feed.
+  const [viewMode, setViewMode] = useState('calendar'); // 'calendar' | 'grid'
 
   const contentTasks = useMemo(() => {
     const q = search.trim().toLowerCase();
@@ -84,6 +88,18 @@ export default function ConteudoView({
 
   const noDate = useMemo(() => contentTasks.filter((t) => !t.due_date), [contentTasks]);
 
+  // mesma lista da Grade, só que ordenada por data (sem data vai pro fim) —
+  // assim dá pra bater o olho em tudo que está planejado, em vez de abrir
+  // mês por mês no calendário só pra ver a arte de cada item
+  const gridTasks = useMemo(() => {
+    return [...contentTasks].sort((a, b) => {
+      if (!a.due_date && !b.due_date) return 0;
+      if (!a.due_date) return 1;
+      if (!b.due_date) return -1;
+      return a.due_date.localeCompare(b.due_date);
+    });
+  }, [contentTasks]);
+
   const weeks = useMemo(() => buildCalendarWeeks(cal.year, cal.month), [cal]);
 
   function goMonth(delta) {
@@ -112,11 +128,19 @@ export default function ConteudoView({
         activeClientIds={activeClientIds} setActiveClientIds={setActiveClientIds}
       />
       <div className="content-toolbar">
-        <div className="cal-nav">
-          <button type="button" onClick={() => goMonth(-1)} aria-label="Mês anterior"><IconChevronLeft /></button>
-          <span className="cal-month-label">{monthLabel}</span>
-          <button type="button" onClick={() => goMonth(1)} aria-label="Próximo mês"><IconChevronRight /></button>
-          <button type="button" className="btn btn-ghost" style={{ padding: '5px 12px' }} onClick={goToday}>Hoje</button>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+          <div className="seg-group">
+            <button type="button" className={`seg-btn${viewMode === 'calendar' ? ' on' : ''}`} onClick={() => setViewMode('calendar')}>Calendário</button>
+            <button type="button" className={`seg-btn${viewMode === 'grid' ? ' on' : ''}`} onClick={() => setViewMode('grid')}>Grade</button>
+          </div>
+          {viewMode === 'calendar' && (
+            <div className="cal-nav">
+              <button type="button" onClick={() => goMonth(-1)} aria-label="Mês anterior"><IconChevronLeft /></button>
+              <span className="cal-month-label">{monthLabel}</span>
+              <button type="button" onClick={() => goMonth(1)} aria-label="Próximo mês"><IconChevronRight /></button>
+              <button type="button" className="btn btn-ghost" style={{ padding: '5px 12px' }} onClick={goToday}>Hoje</button>
+            </div>
+          )}
         </div>
         {canWrite && <button className="btn btn-primary" onClick={() => setOpenTask(null)}>+ Novo conteúdo</button>}
       </div>
@@ -133,39 +157,55 @@ export default function ConteudoView({
         </div>
       )}
 
-      <div className="cal-wrap">
-        <div className="cal-grid">
-          {WEEKDAYS_SHORT.map((w) => <div key={w} className="cal-weekday-head">{w}</div>)}
-          {weeks.map((week, wi) => week.map((cell) => {
-            const items = byDate[cell.date] || [];
-            return (
-              <div key={wi + '-' + cell.date} className={`cal-cell${cell.inMonth ? '' : ' out'}${cell.isToday ? ' today' : ''}`}>
-                <div className="cal-day-num">{cell.day}</div>
-                {items.map((t) => (
-                  <CalItem key={t.id} task={t} thumb={thumbFor(t)} onClick={() => setOpenTask(t)} />
-                ))}
-              </div>
-            );
-          }))}
-        </div>
-      </div>
+      {viewMode === 'calendar' ? (
+        <>
+          <div className="cal-wrap">
+            <div className="cal-grid">
+              {WEEKDAYS_SHORT.map((w) => <div key={w} className="cal-weekday-head">{w}</div>)}
+              {weeks.map((week, wi) => week.map((cell) => {
+                const items = byDate[cell.date] || [];
+                return (
+                  <div key={wi + '-' + cell.date} className={`cal-cell${cell.inMonth ? '' : ' out'}${cell.isToday ? ' today' : ''}`}>
+                    <div className="cal-day-num">{cell.day}</div>
+                    {items.map((t) => (
+                      <CalItem key={t.id} task={t} thumb={thumbFor(t)} onClick={() => setOpenTask(t)} />
+                    ))}
+                  </div>
+                );
+              }))}
+            </div>
+          </div>
 
-      {noDate.length > 0 && (
-        <div style={{ marginTop: 26 }}>
-          <div className="side-section-label" style={{ padding: '0 0 8px', color: 'var(--text-muted)' }}>
-            Sem data de postagem definida
-          </div>
-          <div className="content-grid">
-            {noDate.map((t) => {
-              const { url, count } = thumbFor(t);
-              const client = allMode ? clients.find((c) => c.id === t.client_id) : null;
-              const assignee = assignableProfiles.find((p) => p.id === t.assignee_id);
-              return (
-                <ContentCard key={t.id} task={t} thumbUrl={url} imgCount={count} client={client} assignee={assignee}
-                  onClick={() => setOpenTask(t)} />
-              );
-            })}
-          </div>
+          {noDate.length > 0 && (
+            <div style={{ marginTop: 26 }}>
+              <div className="side-section-label" style={{ padding: '0 0 8px', color: 'var(--text-muted)' }}>
+                Sem data de postagem definida
+              </div>
+              <div className="content-grid">
+                {noDate.map((t) => {
+                  const { url, count } = thumbFor(t);
+                  const client = allMode ? clients.find((c) => c.id === t.client_id) : null;
+                  const assignee = assignableProfiles.find((p) => p.id === t.assignee_id);
+                  return (
+                    <ContentCard key={t.id} task={t} thumbUrl={url} imgCount={count} client={client} assignee={assignee}
+                      onClick={() => setOpenTask(t)} />
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </>
+      ) : (
+        <div className="content-grid">
+          {gridTasks.map((t) => {
+            const { url, count } = thumbFor(t);
+            const client = allMode ? clients.find((c) => c.id === t.client_id) : null;
+            const assignee = assignableProfiles.find((p) => p.id === t.assignee_id);
+            return (
+              <ContentCard key={t.id} task={t} thumbUrl={url} imgCount={count} client={client} assignee={assignee}
+                onClick={() => setOpenTask(t)} />
+            );
+          })}
         </div>
       )}
 
@@ -240,6 +280,7 @@ function ContentCard({ task, thumbUrl, imgCount, client, assignee, onClick }) {
         <div className="content-card-meta">
           <span className="content-format-tag">{contentFormatLabel(task.content_format)}</span>
           {client && <span className="tname-sub">{client.name}</span>}
+          {task.due_date && <span className="due-pill mono">{relDays(task.due_date)}</span>}
           {assignee && (
             assignee.avatar_url ? (
               <img className="avatar avatar-img" title={assignee.name} style={{ width: 18, height: 18 }} src={assignee.avatar_url} alt="" />
