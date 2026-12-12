@@ -71,13 +71,20 @@ button { font-family: inherit; font-size: inherit; }
 }
 .sidebar-close-btn:hover { background: rgba(255,255,255,0.08); color: #fff; }
 
-.client-switcher { margin-bottom: 16px; position: relative; }
+/* A sidebar tem três zonas de natureza diferente — contexto (qual
+   cliente), ação (+ nova demanda) e navegação (lista) — e cada uma precisa
+   de um peso visual próprio, senão vira uma sequência de botões iguais e
+   nada se destaca. Contexto fica discreto (contorno, sem preenchimento);
+   ação é a única com cor sólida; navegação é lista simples, sem moldura. */
+.client-switcher { margin-bottom: 10px; position: relative; }
 .client-switcher-btn {
-  width: 100%; display: flex; align-items: center; gap: 8px; padding: 10px 12px; border-radius: var(--radius-sm);
-  background: var(--client-switcher-bg); border: 1px solid var(--client-switcher-bg); color: #fff; cursor: pointer; font-size: 13px; font-weight: 600;
-  transition: background .12s ease, border-color .12s ease;
+  width: 100%; display: flex; align-items: center; gap: 8px; padding: 9px 11px; border-radius: var(--radius-sm);
+  background: transparent; border: 1px solid rgba(255,255,255,0.16); color: var(--sidebar-text-2);
+  cursor: pointer; font-size: 12.5px; font-weight: 600;
+  transition: background .12s ease, border-color .12s ease, color .12s ease;
 }
-.client-switcher-btn:hover { background: var(--client-switcher-bg-hover); border-color: var(--client-switcher-bg-hover); }
+.client-switcher-btn svg { opacity: .55; flex: 0 0 auto; }
+.client-switcher-btn:hover { background: rgba(255,255,255,0.07); border-color: rgba(255,255,255,0.32); color: #fff; }
 .client-switcher-list {
   position: absolute; top: calc(100% + 4px); left: 0; right: 0; background: var(--sidebar-bg-2); border: 1px solid rgba(255,255,255,0.1);
   border-radius: var(--radius-md); padding: 6px; z-index: 30; box-shadow: 0 12px 28px rgba(0,0,0,0.4); max-height: 260px; overflow-y: auto;
@@ -90,8 +97,8 @@ button { font-family: inherit; font-size: inherit; }
 
 .side-btn-new {
   display: flex; align-items: center; justify-content: center; gap: 7px; background: var(--sidebar-accent); color: #fff;
-  border: none; border-radius: var(--radius-sm); padding: 11px 12px; font-weight: 600; font-size: 13.5px; cursor: pointer;
-  margin-bottom: 18px; transition: background .12s ease, transform .05s ease;
+  border: none; border-radius: var(--radius-sm); padding: 11px 12px; font-weight: 650; font-size: 13.5px; cursor: pointer;
+  margin-bottom: 26px; box-shadow: 0 2px 8px -2px rgba(0,0,0,.4); transition: background .12s ease, transform .05s ease;
 }
 .side-btn-new:hover { background: var(--sidebar-accent-hover); }
 .side-btn-new:active { transform: translateY(1px); }
@@ -610,11 +617,16 @@ table.list-table tbody tr:last-child td { border-bottom: none; }
 }
 
 .image-carousel { display: flex; flex-direction: column; gap: 8px; margin-bottom: 8px; }
+/* fundo neutro escuro de propósito, igual qualquer visualizador de foto
+   (Lightroom, Instagram) — sempre escuro, nos dois temas: assim uma foto em
+   pé não sobra com uma barra clara de cada lado parecendo erro, ela "flutua"
+   numa moldura que existe pra isso mesmo */
 .image-carousel-viewport {
-  position: relative; width: 100%; min-height: 180px; max-height: 420px; background: var(--surface-2);
-  border: 1px solid var(--border); border-radius: 10px; overflow: hidden; display: flex; align-items: center; justify-content: center;
+  position: relative; width: 100%; min-height: 220px; max-height: 460px; background: #15100f;
+  border: 1px solid rgba(255,255,255,0.08); border-radius: var(--radius-md); overflow: hidden;
+  display: flex; align-items: center; justify-content: center;
 }
-.image-carousel-viewport img { max-width: 100%; max-height: 420px; object-fit: contain; }
+.image-carousel-viewport img { max-width: 100%; max-height: 460px; object-fit: contain; }
 .carousel-arrow {
   position: absolute; top: 50%; transform: translateY(-50%); background: rgba(0,0,0,.5); color: #fff;
   border: none; width: 30px; height: 30px; border-radius: 50%; display: flex; align-items: center;
