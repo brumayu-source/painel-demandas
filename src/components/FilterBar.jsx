@@ -36,10 +36,10 @@ export default function FilterBar({
   }
 
   const dims = [
-    { key: 'team', label: 'Time', all: teams, active: activeTeamIds, setActive: setActiveTeamIds, show: teams.length > 0 },
-    { key: 'category', label: 'Categoria', all: categories, active: activeCategoryIds, setActive: setActiveCategoryIds, show: categories.length > 0 },
-    { key: 'assignee', label: 'Responsável', all: assignableProfiles, active: activeAssigneeIds, setActive: setActiveAssigneeIds, show: assignableProfiles.length > 0 },
     { key: 'client', label: 'Cliente', all: clients, active: activeClientIds, setActive: setActiveClientIds, show: allMode && clients.length > 0 },
+    { key: 'assignee', label: 'Responsável', all: assignableProfiles, active: activeAssigneeIds, setActive: setActiveAssigneeIds, show: assignableProfiles.length > 0 },
+    { key: 'category', label: 'Categoria', all: categories, active: activeCategoryIds, setActive: setActiveCategoryIds, show: categories.length > 0 },
+    { key: 'team', label: 'Time', all: teams, active: activeTeamIds, setActive: setActiveTeamIds, show: teams.length > 0 },
   ].filter((d) => d.show);
 
   const anyActive = dims.some((d) => d.active !== null);
