@@ -6,7 +6,7 @@ import { useToast } from '../context/ToastContext.jsx';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft.js';
 import TaskComments from './TaskComments.jsx';
 
-export default function TaskModal({ task, onClose }) {
+export default function TaskModal({ task, onClose, highlightCommentId }) {
   const {
     clients, assignableProfiles, selectedClientId, categories,
     createTask, updateTask, deleteTask, canWrite,
@@ -405,7 +405,7 @@ export default function TaskModal({ task, onClose }) {
                 scroll independente, do tamanho das outras duas colunas */}
             {editing && (
               <div className="modal-col-comments">
-                <TaskComments taskId={task.id} />
+                <TaskComments taskId={task.id} highlightCommentId={highlightCommentId} />
               </div>
             )}
           </div>
