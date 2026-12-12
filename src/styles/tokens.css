@@ -65,6 +65,14 @@
   /* botão do seletor de cliente (client-switcher) — verde no claro, vermelho umê no escuro */
   --client-switcher-bg: #29490A;
   --client-switcher-bg-hover: #355e0d;
+
+  /* escala de raio — um sistema só, em vez de cada componente inventar o
+     próprio número. usada em cards, tiles, modais, inputs e botões. */
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 18px;
+  --radius-xl: 24px;
+  --radius-pill: 999px;
 }
 
 @media (prefers-color-scheme: dark) {
