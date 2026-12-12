@@ -105,17 +105,19 @@ export default function BoardView({
                   <div
                     key={t.id}
                     className="card"
-                    style={{ borderLeftColor: teamColorVar(team) }}
+                    style={{ borderLeftColor: categoryColorVar(category) }}
                     draggable={canWrite}
                     onDragStart={() => setDragId(t.id)}
                     onDragEnd={() => setDragId(null)}
                     onClick={(e) => { if (!e.target.closest('[data-stop]')) setModalTask(t); }}
                   >
                     <div className="card-top">
-                      {/* time vira a etiqueta colorida acima do título (igual o concept v1) —
-                          já define a cor da borda esquerda, não precisa repetir como pill embaixo */}
+                      {/* categoria vira a etiqueta colorida acima do título (igual o concept v1)
+                          — na prática é o campo que vocês preenchem card a card (Social Media,
+                          Documentação, etc.); "time" costuma ficar vazio, então não dava pra
+                          usar ele como a cor principal do card */}
                       <div className="card-top-main">
-                        {team && <div className="card-cat-tag" style={{ color: teamColorVar(team) }}>{team.name}</div>}
+                        {category && <div className="card-cat-tag" style={{ color: categoryColorVar(category) }}>{category.name}</div>}
                         <div className="card-title">{t.title}</div>
                         {client && <div className="card-client">{client.name}</div>}
                       </div>
@@ -147,10 +149,10 @@ export default function BoardView({
                       </div>
                     )}
                     <div className="card-meta">
-                      {category && (
+                      {team && (
                         <span className="team-tag">
-                          <span className="team-dot" style={{ background: categoryColorVar(category) }} />
-                          {category.name}
+                          <span className="team-dot" style={{ background: teamColorVar(team) }} />
+                          {team.name}
                         </span>
                       )}
                       {t.priority === 'alta' && <span className="priority-flag">● alta</span>}
