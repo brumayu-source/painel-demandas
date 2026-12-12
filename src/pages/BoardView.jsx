@@ -3,7 +3,7 @@ import { useData } from '../context/DataContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { usePresence } from '../context/PresenceContext.jsx';
 import { STAGES, stageColorVar, teamColorVar, categoryColorVar, personColorVar, daysDiff, todayStr, relDays, initials, sortTasks } from '../lib/format.js';
-import { IconDots, IconInbox, IconChecklist } from '../components/icons.jsx';
+import { IconDots, IconInbox } from '../components/icons.jsx';
 import TaskModal from '../components/TaskModal.jsx';
 import FilterBar from '../components/FilterBar.jsx';
 
@@ -112,7 +112,13 @@ export default function BoardView({
                     onClick={(e) => { if (!e.target.closest('[data-stop]')) setModalTask(t); }}
                   >
                     <div className="card-top">
-                      <span className="card-title">{t.title}</span>
+                      {/* time vira a etiqueta colorida acima do título (igual o concept v1) —
+                          já define a cor da borda esquerda, não precisa repetir como pill embaixo */}
+                      <div className="card-top-main">
+                        {team && <div className="card-cat-tag" style={{ color: teamColorVar(team) }}>{team.name}</div>}
+                        <div className="card-title">{t.title}</div>
+                        {client && <div className="card-client">{client.name}</div>}
+                      </div>
                       {canWrite && (
                         <button
                           className="card-menu-btn"
@@ -132,14 +138,15 @@ export default function BoardView({
                         ))}
                       </div>
                     )}
+                    {subtaskTotal > 0 && (
+                      <div className="progress-wrap">
+                        <span className="progress-frac mono">{subtaskDone}/{subtaskTotal}</span>
+                        <div className="progress-track">
+                          <div className="progress-fill" style={{ width: Math.round((subtaskDone / subtaskTotal) * 100) + '%' }} />
+                        </div>
+                      </div>
+                    )}
                     <div className="card-meta">
-                      {client && <span className="client-pill">{client.name}</span>}
-                      {team && (
-                        <span className="team-tag">
-                          <span className="team-dot" style={{ background: teamColorVar(team) }} />
-                          {team.name}
-                        </span>
-                      )}
                       {category && (
                         <span className="team-tag">
                           <span className="team-dot" style={{ background: categoryColorVar(category) }} />
@@ -157,11 +164,6 @@ export default function BoardView({
                             </span>
                           )}
                           {isOnline(assignee.id) && <span className="presence-dot presence-dot-card" />}
-                        </span>
-                      )}
-                      {subtaskTotal > 0 && (
-                        <span className={`subtask-pill${subtaskDone === subtaskTotal ? ' all-done' : ''}`}>
-                          <IconChecklist />{subtaskDone}/{subtaskTotal}
                         </span>
                       )}
                       {due}
