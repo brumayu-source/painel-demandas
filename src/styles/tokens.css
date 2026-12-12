@@ -13,6 +13,14 @@
   --accent-tint: #fbeecf;
   --accent-ink: #6e1220;
   --shadow: 0 1px 2px rgba(36, 20, 23, 0.06), 0 8px 24px -12px rgba(36, 20, 23, 0.18);
+  /* sombra mais funda — hover de card, modal, popover, chat — pra dar
+     profundidade de verdade em vez do --shadow rasteiro do dia a dia */
+  --shadow-lift: 0 3px 8px rgba(36, 20, 23, 0.08), 0 20px 48px -16px rgba(36, 20, 23, 0.3);
+  /* preenchimento neutro bem suave (fundo de coluna do quadro, bolha de
+     comentário/chat, hover de item de menu) — mais discreto que --surface-2 sólido */
+  --surface-2-soft: rgba(36, 20, 23, 0.04);
+  /* tom do acento mais visível que --accent-tint, só pra barra de rolagem do quadro */
+  --accent-tint-strong: rgba(168, 25, 46, 0.3);
   --good: #0ca30c;
   --warning: #b8790f;
   --warning-bg: #fdf1da;
@@ -91,6 +99,9 @@
     --accent-tint: #35181d;
     --accent-ink: #f6c9cf;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+    --shadow-lift: 0 3px 8px rgba(0, 0, 0, 0.35), 0 20px 48px -16px rgba(0, 0, 0, 0.65);
+    --surface-2-soft: rgba(255, 255, 255, 0.045);
+    --accent-tint-strong: rgba(226, 89, 109, 0.35);
     --good: #3fc23f;
     --warning: #fab219;
     --warning-bg: #2c2410;
@@ -140,6 +151,9 @@
   --accent-tint: #35181d;
   --accent-ink: #f6c9cf;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 3px 8px rgba(0, 0, 0, 0.35), 0 20px 48px -16px rgba(0, 0, 0, 0.65);
+  --surface-2-soft: rgba(255, 255, 255, 0.045);
+  --accent-tint-strong: rgba(226, 89, 109, 0.35);
   --good: #3fc23f;
   --warning: #fab219;
   --warning-bg: #2c2410;
