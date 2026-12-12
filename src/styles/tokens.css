@@ -27,6 +27,9 @@
   --serious: #c1552f;
   --critical: #d03b3b;
   --critical-bg: #fbe6e5;
+  /* roxo de identidade só pro tile "Progresso geral" — não é alerta,
+     é só a cor própria desse número, igual os tiles do concept v1 */
+  --tile-plum: #6b3fa0;
   --team-1: #2a78d6;
   --team-2: #eb6834;
   --team-3: #1baf7a;
@@ -108,6 +111,7 @@
     --serious: #ec835a;
     --critical: #e66767;
     --critical-bg: #2c1616;
+    --tile-plum: #c49ee8;
     --team-1: #3987e5;
     --team-2: #d95926;
     --team-3: #199e70;
@@ -160,6 +164,7 @@
   --serious: #ec835a;
   --critical: #e66767;
   --critical-bg: #2c1616;
+  --tile-plum: #c49ee8;
   --team-1: #3987e5;
   --team-2: #d95926;
   --team-3: #199e70;
