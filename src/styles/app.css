@@ -258,9 +258,19 @@ nav.side-nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 1
 .card:active { cursor: grabbing; }
 .card.dragging { opacity: .4; }
 .card-top { display: flex; align-items: flex-start; gap: 9px; }
-.card-title { font-size: 14.5px; font-weight: 650; flex: 1 1 auto; line-height: 1.35; letter-spacing: -0.006em; }
+/* cabeçalho do card em coluna — etiqueta do time, título, cliente — igual
+   a hierarquia do concept v1 (antes era só o título numa linha) */
+.card-top-main { display: flex; flex-direction: column; gap: 2px; flex: 1 1 auto; min-width: 0; }
+.card-cat-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
+.card-title { font-size: 14.5px; font-weight: 650; line-height: 1.35; letter-spacing: -0.006em; }
+.card-client { font-size: 11.5px; color: var(--text-muted); margin-top: 1px; }
 .card-menu-btn { background: none; border: none; color: var(--text-muted); cursor: pointer; padding: 3px; border-radius: 5px; flex: 0 0 auto; transition: background .1s ease, color .1s ease; }
 .card-menu-btn:hover { background: var(--surface-2); color: var(--text-primary); }
+/* barra de progresso de subtarefas, igual o concept v1 — substitui o
+   antigo "subtask-pill" (só um número, sem noção visual de quanto falta) */
+.progress-wrap { display: flex; align-items: center; gap: 8px; font-size: 11px; color: var(--text-muted); }
+.progress-track { flex: 1 1 auto; height: 4px; border-radius: 4px; background: var(--border); overflow: hidden; }
+.progress-fill { height: 100%; background: var(--text-muted); border-radius: 4px; }
 .card-meta { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
 .team-tag { display: inline-flex; align-items: center; gap: 5px; font-size: 11px; color: var(--text-secondary); }
 .team-tag .team-dot { width: 7px; height: 7px; border-radius: 50%; }
