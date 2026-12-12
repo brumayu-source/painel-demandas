@@ -4,6 +4,7 @@ import { useData } from '../context/DataContext.jsx';
 import { useTheme } from '../context/ThemeContext.jsx';
 import { usePresence } from '../context/PresenceContext.jsx';
 import { useMessages } from '../context/MessagesContext.jsx';
+import { useMentions } from '../context/MentionsContext.jsx';
 import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon } from './icons.jsx';
 import { initials, personColorVar } from '../lib/format.js';
 import ProfileModal from './ProfileModal.jsx';
@@ -18,6 +19,7 @@ export default function Sidebar({
   const { theme, toggleTheme } = useTheme();
   const { isOnline } = usePresence();
   const { openWithUser, unreadCount } = useMessages();
+  const { unreadCount: mentionsUnread } = useMentions();
   const [switcherOpen, setSwitcherOpen] = useState(false);
   const [profileOpen, setProfileOpen] = useState(false);
   const allMode = selectedClientId === 'ALL';
@@ -90,7 +92,8 @@ export default function Sidebar({
           count={conteudoCount} />
         <NavItem active={view === 'solicitacoes'} onClick={() => { setView('solicitacoes'); onClose?.(); }} icon={<IconInbox />} label="Solicitações"
           count={solicitacoesCount} />
-        <NavItem active={view === 'mentions'} onClick={() => { setView('mentions'); onClose?.(); }} icon={<IconAt />} label="Menções" />
+        <NavItem active={view === 'mentions'} onClick={() => { setView('mentions'); onClose?.(); }} icon={<IconAt />} label="Menções"
+          count={mentionsUnread > 0 ? mentionsUnread : null} unread />
         <NavItem active={view === 'archived'} onClick={() => { setView('archived'); onClose?.(); }} icon={<IconArchive />} label="Arquivadas"
           count={archivedCount} />
         {isAdmin && (
@@ -162,12 +165,12 @@ function roleLabel(role) {
   return 'visualização';
 }
 
-function NavItem({ active, onClick, icon, label, count }) {
+function NavItem({ active, onClick, icon, label, count, unread }) {
   return (
     <button className={`side-link${active ? ' active' : ''}`} onClick={onClick}>
       {icon}
       <span>{label}</span>
-      {count != null && <span className="count mono">{count}</span>}
+      {count != null && <span className={`count mono${unread ? ' tcount-unread' : ''}`}>{count}</span>}
     </button>
   );
 }
