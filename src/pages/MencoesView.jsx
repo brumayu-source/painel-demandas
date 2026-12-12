@@ -1,5 +1,6 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
+import { useMentions } from '../context/MentionsContext.jsx';
 import { personColorVar, initials, fmtDateLong } from '../lib/format.js';
 import TaskModal from '../components/TaskModal.jsx';
 import ContentModal from '../components/ContentModal.jsx';
@@ -16,22 +17,20 @@ function fmtWhen(iso) {
 
 // Todas as demandas/conteúdos (de qualquer cliente) em que alguém te
 // @mencionou num comentário — funciona como uma caixa de entrada pessoal,
-// cruzando clientes porque um @ pode vir de qualquer conversa.
+// cruzando clientes porque um @ pode vir de qualquer conversa. Cada menção
+// fica marcada como não lida (ponto vermelho + texto em destaque) até você
+// abrir aquele card específico — abrir a aba inteira não marca tudo de uma
+// vez só. Ao abrir, já leva direto pro comentário que te citou, destacado
+// dentro da conversa.
 export default function MencoesView() {
-  const { listMyMentions, assignableProfiles } = useData();
-  const [items, setItems] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const { assignableProfiles } = useData();
+  const { items, loading, markRead, isUnread, reload } = useMentions();
   const [openItem, setOpenItem] = useState(null);
 
-  function reload() {
-    setLoading(true);
-    listMyMentions().then(({ data }) => { setItems(data); setLoading(false); });
+  function openMention(c) {
+    markRead(c.id);
+    setOpenItem(c);
   }
-
-  useEffect(() => {
-    reload();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
 
   return (
     <div>
@@ -56,8 +55,13 @@ export default function MencoesView() {
         <div className="request-list">
           {items.map((c) => {
             const authorProfile = assignableProfiles.find((p) => p.id === c.author_id);
+            const unread = isUnread(c);
             return (
-              <div key={c.id} className="request-card clickable mention-card" onClick={() => setOpenItem(c)}>
+              <div
+                key={c.id}
+                className={`request-card clickable mention-card${unread ? ' unread' : ''}`}
+                onClick={() => openMention(c)}
+              >
                 {authorProfile?.avatar_url ? (
                   <img className="avatar avatar-img" style={{ width: 28, height: 28, flex: '0 0 auto' }} src={authorProfile.avatar_url} alt="" />
                 ) : (
@@ -69,6 +73,7 @@ export default function MencoesView() {
                   <div className="mention-card-head">
                     <strong>{c.author_name || 'Alguém'}</strong>
                     <span className="comment-time">{fmtWhen(c.created_at)}</span>
+                    {unread && <span className="mention-unread-dot" title="Não lida" />}
                   </div>
                   <div className="mention-card-text">{c.message}</div>
                   <div className="mention-card-meta">
@@ -85,7 +90,7 @@ export default function MencoesView() {
       {openItem && (
         openItem.task.content_format
           ? <ContentModal task={openItem.task} onClose={() => { setOpenItem(null); reload(); }} />
-          : <TaskModal task={openItem.task} onClose={() => { setOpenItem(null); reload(); }} />
+          : <TaskModal task={openItem.task} highlightCommentId={openItem.id} onClose={() => { setOpenItem(null); reload(); }} />
       )}
     </div>
   );
