@@ -50,7 +50,10 @@ function renderMessage(message, profiles) {
 // (inclusive viewer/cliente), igual o histórico de aprovação do Conteúdo,
 // mas disponível pra qualquer demanda, não só social media. Digitar "@"
 // abre um autocomplete pra marcar alguém (vira entrada em "Menções").
-export default function TaskComments({ taskId }) {
+// highlightCommentId: quando o card foi aberto a partir de "Menções", já
+// rola e destaca o comentário específico que te citou, em vez de deixar
+// você procurar na conversa inteira.
+export default function TaskComments({ taskId, highlightCommentId }) {
   const { listComments, addComment, deleteComment, assignableProfiles } = useData();
   const { user } = useAuth();
   const toast = useToast();
@@ -59,7 +62,9 @@ export default function TaskComments({ taskId }) {
   const [text, setText] = useState('');
   const [posting, setPosting] = useState(false);
   const [mentionQuery, setMentionQuery] = useState(null);
+  const [highlightActive, setHighlightActive] = useState(Boolean(highlightCommentId));
   const textareaRef = useRef(null);
+  const commentRefs = useRef({});
 
   useEffect(() => {
     let cancelled = false;
@@ -68,6 +73,14 @@ export default function TaskComments({ taskId }) {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [taskId]);
+
+  useEffect(() => {
+    if (!highlightCommentId || loading) return;
+    const el = commentRefs.current[highlightCommentId];
+    if (el) el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const t = setTimeout(() => setHighlightActive(false), 2600);
+    return () => clearTimeout(t);
+  }, [highlightCommentId, loading]);
 
   const mentionMatches = useMemo(() => {
     if (mentionQuery === null) return [];
@@ -125,8 +138,13 @@ export default function TaskComments({ taskId }) {
         {!loading && comments.length === 0 && <div className="empty-mini">Nenhum comentário ainda — comece a conversa.</div>}
         {!loading && comments.map((c) => {
           const authorProfile = assignableProfiles.find((p) => p.id === c.author_id);
+          const highlighted = highlightActive && c.id === highlightCommentId;
           return (
-            <div className="comment-item" key={c.id}>
+            <div
+              className={`comment-item${highlighted ? ' highlighted' : ''}`}
+              key={c.id}
+              ref={(el) => { commentRefs.current[c.id] = el; }}
+            >
               {authorProfile?.avatar_url ? (
                 <img className="avatar avatar-img" style={{ width: 24, height: 24 }} src={authorProfile.avatar_url} alt="" />
               ) : (
