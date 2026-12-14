@@ -12,6 +12,7 @@ const TABS = [
   { id: 'teams', label: 'Times' },
   { id: 'categories', label: 'Categorias' },
   { id: 'platforms', label: 'Plataformas' },
+  { id: 'editorial-tags', label: 'Linha Editorial' },
 ];
 
 export default function AdminView() {
@@ -30,6 +31,7 @@ export default function AdminView() {
       {tab === 'teams' && <TeamsTab />}
       {tab === 'categories' && <CategoriesTab />}
       {tab === 'platforms' && <PlatformsTab />}
+      {tab === 'editorial-tags' && <EditorialTagsTab />}
     </div>
   );
 }
@@ -462,6 +464,43 @@ function PlatformsTab() {
       {platforms.length === 0 && <div className="empty-mini">Nenhuma plataforma ainda.</div>}
       <div className="add-inline">
         <input type="text" placeholder="Nome da nova plataforma" value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <button className="btn btn-ghost" onClick={handleAdd}>+ Adicionar</button>
+      </div>
+    </div>
+  );
+}
+
+function EditorialTagsTab() {
+  const { editorialTags, createEditorialTag, renameEditorialTag, removeEditorialTag } = useData();
+  const toast = useToast();
+  const [newName, setNewName] = useState('');
+
+  async function handleAdd() {
+    const name = newName.trim();
+    if (!name) return;
+    const { error } = await createEditorialTag(name);
+    if (error) { toast('Não foi possível criar: ' + error.message); return; }
+    setNewName('');
+  }
+
+  return (
+    <div className="settings-list" style={{ maxWidth: 480 }}>
+      <p className="sub" style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 0 }}>
+        Linhas editoriais de conteúdo, globais — disponíveis pra todos os clientes (ex.: Bastidores, Institucional, Promocional).
+      </p>
+      {editorialTags.map((t) => (
+        <div className="settings-row" key={t.id}>
+          <input
+            type="text"
+            defaultValue={t.name}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== t.name) renameEditorialTag(t.id, v); }}
+          />
+          <button onClick={() => removeEditorialTag(t.id)}>Remover</button>
+        </div>
+      ))}
+      {editorialTags.length === 0 && <div className="empty-mini">Nenhuma linha editorial ainda.</div>}
+      <div className="add-inline">
+        <input type="text" placeholder="Nome da nova linha editorial" value={newName} onChange={(e) => setNewName(e.target.value)} />
         <button className="btn btn-ghost" onClick={handleAdd}>+ Adicionar</button>
       </div>
     </div>
