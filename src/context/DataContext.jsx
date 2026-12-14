@@ -2,7 +2,7 @@ import { createContext, useContext, useEffect, useMemo, useState, useCallback, u
 import { supabase } from '../lib/supabase.js';
 import { useAuth } from './AuthContext.jsx';
 
-const DataContext = createContext(null);
+export const DataContext = createContext(null);
 const SELECTED_CLIENT_KEY = 'pd_selected_client_id';
 
 export function DataProvider({ children }) {
@@ -18,6 +18,7 @@ export function DataProvider({ children }) {
   const [assignableProfiles, setAssignableProfiles] = useState([]);
   const [tasksLoading, setTasksLoading] = useState(true);
   const [categories, setCategories] = useState([]);
+  const [platforms, setPlatforms] = useState([]);
 
   const setSelectedClientId = useCallback((id) => {
     setSelectedClientIdState(id);
@@ -174,6 +175,42 @@ export function DataProvider({ children }) {
     if (!error) reloadCategories();
     return { error };
   }, [reloadCategories]);
+
+  // ---------- plataformas de publicação (globais — Instagram, LinkedIn, etc.) ----------
+  const reloadPlatforms = useCallback(async () => {
+    const { data, error } = await supabase.from('platforms').select('*').order('slot');
+    if (!error) setPlatforms(data || []);
+    return { data, error };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    reloadPlatforms();
+    const channel = supabase
+      .channel('platforms-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'platforms' }, () => reloadPlatforms())
+      .subscribe();
+    return () => supabase.removeChannel(channel);
+  }, [user, reloadPlatforms]);
+
+  const createPlatform = useCallback(async (name) => {
+    const slot = platforms.length;
+    const { error } = await supabase.from('platforms').insert({ name, slot });
+    if (!error) reloadPlatforms();
+    return { error };
+  }, [platforms.length, reloadPlatforms]);
+
+  const renamePlatform = useCallback(async (id, name) => {
+    const { error } = await supabase.from('platforms').update({ name }).eq('id', id);
+    if (!error) reloadPlatforms();
+    return { error };
+  }, [reloadPlatforms]);
+
+  const removePlatform = useCallback(async (id) => {
+    const { error } = await supabase.from('platforms').delete().eq('id', id);
+    if (!error) reloadPlatforms();
+    return { error };
+  }, [reloadPlatforms]);
 
   // ---------- assignable profiles (admin + editor) ----------
   const reloadProfiles = useCallback(async () => {
@@ -519,6 +556,10 @@ export function DataProvider({ children }) {
     createCategory,
     renameCategory,
     removeCategory,
+    platforms,
+    createPlatform,
+    renamePlatform,
+    removePlatform,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
