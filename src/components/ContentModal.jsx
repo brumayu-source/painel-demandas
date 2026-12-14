@@ -1,7 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  STAGES, CONTENT_FORMATS, contentFormatLabel, contentStatusLabel, contentStatusColorVar,
-  fmtDateLong, fmtBytes, MAX_ATTACHMENT_BYTES, personColorVar, categoryColorVar,
+  CONTENT_FORMATS, CONTENT_STAGES, CONTENT_PHASES, contentPhaseOf, contentFormatLabel,
+  contentStatusLabel, contentStatusColorVar, fmtDateLong, fmtBytes, MAX_ATTACHMENT_BYTES,
+  personColorVar, categoryColorVar, todayStr,
 } from '../lib/format.js';
 import { useData } from '../context/DataContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
@@ -10,9 +11,19 @@ import { IconChevronLeft, IconChevronRight } from './icons.jsx';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft.js';
 import TaskComments from './TaskComments.jsx';
 
+// rótulos específicos do estágio pra bloco de aprovação da fase de Mídia —
+// cada um dos dois portões do fluxo (copy e design) tem seu próprio texto,
+// já que "Aprovação do cliente" não fazia mais sentido (o fluxo real descrito
+// pela Giulia é todo interno: copy > aprovação da Bruna > design > aprovação
+// da Giulia/Bruna/Talita).
+const APPROVAL_GATE_LABELS = {
+  aprovacao_copy: 'Aprovação da copy',
+  aprovacao_design: 'Aprovação do design',
+};
+
 export default function ContentModal({ task, onClose }) {
   const {
-    clients, assignableProfiles, selectedClientId, categories, platforms,
+    clients, assignableProfiles, selectedClientId, categories, platforms, editorialTags,
     createTask, updateTask, deleteTask, canWrite,
     listAttachments, uploadAttachment, deleteAttachment, getAttachmentUrl,
     listFeedback, submitContentReview,
@@ -36,19 +47,47 @@ export default function ContentModal({ task, onClose }) {
   const [description, setDescription] = useState(draft?.description ?? task?.description ?? '');
   const [clientId, setClientId] = useState(draft?.clientId ?? task?.client_id ?? '');
   const [categoryId, setCategoryId] = useState(draft?.categoryId ?? task?.category_id ?? (categories.find((c) => c.name === 'Social Media')?.id || ''));
+  const [editorialTagIds, setEditorialTagIds] = useState(draft?.editorialTagIds ?? task?.editorial_tag_ids ?? []);
+  const [purpose, setPurpose] = useState(draft?.purpose ?? task?.purpose ?? '');
   const [assigneeId, setAssigneeId] = useState(draft?.assigneeId ?? task?.assignee_id ?? '');
   const [dueDate, setDueDate] = useState(draft?.dueDate ?? task?.due_date ?? '');
-  const [stage, setStage] = useState(draft?.stage ?? task?.stage ?? 'todo');
+  const [stage, setStage] = useState(draft?.stage ?? task?.stage ?? 'planejamento');
   const [priority, setPriority] = useState(draft?.priority ?? task?.priority ?? 'normal');
   const [contentFormat, setContentFormat] = useState(draft?.contentFormat ?? task?.content_format ?? 'post');
   const [artCopy, setArtCopy] = useState(draft?.artCopy ?? task?.art_copy ?? '');
+  // carrossel tem mais de uma tela, cada uma com sua própria copy — por isso
+  // é uma lista em vez de um texto único (ver art_copy_slides no banco).
+  // Sempre pelo menos 1 item pra sempre ter um campo pra preencher.
+  const [artCopySlides, setArtCopySlides] = useState(() => {
+    const initial = draft?.artCopySlides ?? task?.art_copy_slides ?? [];
+    return initial.length ? initial : [''];
+  });
   const [caption, setCaption] = useState(draft?.caption ?? task?.caption ?? '');
   const [videoUrl, setVideoUrl] = useState(draft?.videoUrl ?? task?.video_url ?? '');
   const [platformIds, setPlatformIds] = useState(draft?.platformIds ?? task?.platform_ids ?? []);
+  const [publishedAt, setPublishedAt] = useState(draft?.publishedAt ?? task?.published_at ?? '');
   const [saving, setSaving] = useState(false);
+
+  // qual das 3 abas (Plano/Mídia/Publicação) está aberta — abre direto na
+  // fase correspondente ao estágio atual do conteúdo
+  const [activeTab, setActiveTab] = useState(() => contentPhaseOf(stage));
 
   function togglePlatform(id) {
     setPlatformIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function toggleEditorialTag(id) {
+    setEditorialTagIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  function updateCopySlide(idx, value) {
+    setArtCopySlides((prev) => prev.map((v, i) => (i === idx ? value : v)));
+  }
+  function addCopySlide() {
+    setArtCopySlides((prev) => [...prev, '']);
+  }
+  function removeCopySlide(idx) {
+    setArtCopySlides((prev) => (prev.length > 1 ? prev.filter((_, i) => i !== idx) : prev));
   }
 
   const [attachments, setAttachments] = useState([]);
@@ -81,12 +120,12 @@ export default function ContentModal({ task, onClose }) {
     if (readOnly) return;
     const t = setTimeout(() => {
       saveDraft(draftKey, {
-        title, description, clientId, categoryId, assigneeId, dueDate, stage, priority,
-        contentFormat, artCopy, caption, videoUrl, platformIds,
+        title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, stage, priority,
+        contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt,
       });
     }, 400);
     return () => clearTimeout(t);
-  }, [readOnly, draftKey, title, description, clientId, categoryId, assigneeId, dueDate, stage, priority, contentFormat, artCopy, caption, videoUrl, platformIds]);
+  }, [readOnly, draftKey, title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, stage, priority, contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt]);
 
   // salva o rascunho do comentário de ajuste (viewer) localmente a cada mudança
   useEffect(() => {
@@ -152,15 +191,19 @@ export default function ContentModal({ task, onClose }) {
       title: title.trim(),
       description: description.trim(),
       category_id: categoryId || null,
+      editorial_tag_ids: editorialTagIds,
+      purpose: purpose.trim(),
       assignee_id: assigneeId || null,
       due_date: dueDate || null,
       stage,
       priority,
       content_format: contentFormat,
-      art_copy: artCopy.trim(),
+      art_copy: contentFormat === 'carrossel' ? '' : artCopy.trim(),
+      art_copy_slides: contentFormat === 'carrossel' ? artCopySlides.map((s) => s.trim()) : [],
       caption: caption.trim(),
       video_url: contentFormat === 'video' ? (videoUrl.trim() || null) : null,
       platform_ids: platformIds,
+      published_at: publishedAt || null,
       ...(!editing && allMode ? { client_id: clientId } : {}),
     };
     const result = editing ? await updateTask(task.id, fields) : await createTask(fields);
@@ -205,7 +248,7 @@ export default function ContentModal({ task, onClose }) {
     const { error } = await submitContentReview(task.id, 'approved');
     setReviewSaving(false);
     if (error) { toast('Não foi possível aprovar: ' + error.message); return; }
-    toast('Conteúdo aprovado!');
+    toast('Aprovado!');
     handleClose();
   }
 
@@ -218,6 +261,17 @@ export default function ContentModal({ task, onClose }) {
     toast('Pedido de ajuste enviado.');
     handleClose();
   }
+
+  async function handleMarkPublished() {
+    setReviewSaving(true);
+    const { error } = await updateTask(task.id, { stage: 'publicado', published_at: publishedAt || todayStr() });
+    setReviewSaving(false);
+    if (error) { toast('Não foi possível marcar como publicado: ' + error.message); return; }
+    toast('Conteúdo publicado!');
+    handleClose();
+  }
+
+  const approvalGateLabel = APPROVAL_GATE_LABELS[stage];
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) handleClose(); }}>
@@ -238,205 +292,129 @@ export default function ContentModal({ task, onClose }) {
               <p className="hint" style={{ marginTop: 0 }}>Esse conteúdo está arquivado — não aparece na aba Conteúdo. Desarquive pra voltar a mexer nele normalmente.</p>
             </div>
           )}
-          {editing && allMode && clientName && (
-            <div className="field">
-              <label>Cliente</label>
-              <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{clientName}</div>
-            </div>
-          )}
-          {!editing && allMode && (
-            <div className="field">
-              <label htmlFor="f-client">Cliente</label>
-              <select id="f-client" value={clientId} disabled={readOnly}
-                onChange={(e) => setClientId(e.target.value)}>
-                <option value="">Selecione o cliente…</option>
-                {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-              </select>
-            </div>
-          )}
-          <div className={`modal-cols-wrap${editing ? ' content-with-comments' : ''}`}>
-          <div className="modal-col-main">
-          {readOnly ? (
-            <>
-              <div className="field">
-                <label>Título</label>
-                <div style={{ fontSize: 14.5, color: 'var(--text-primary)', fontWeight: 600 }}>{title}</div>
-              </div>
-              <div className="field">
-                <label>Tipo de conteúdo</label>
-                <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{contentFormatLabel(contentFormat)}</div>
-              </div>
 
-              {contentFormat === 'video' ? (
-                videoUrl && (
-                  <div className="field">
-                    <label>Vídeo</label>
-                    <a className="btn btn-ghost" style={{ display: 'inline-block' }} href={videoUrl} target="_blank" rel="noreferrer">
-                      Abrir vídeo
-                    </a>
-                  </div>
-                )
-              ) : (
+          <div className={`modal-cols-wrap${editing ? ' with-comments' : ''}`}>
+            {/* esquerda: campos técnicos, sempre visíveis independente da aba */}
+            <div className="modal-col-props">
+              {editing && allMode && clientName && (
                 <div className="field">
-                  <label>Arte{contentFormat === 'carrossel' ? ' (carrossel)' : ''}</label>
-                  {attLoading ? (
-                    <div className="empty-mini">Carregando…</div>
-                  ) : imageAttachments.length > 0 ? (
-                    <ImageCarousel attachments={imageAttachments} getAttachmentUrl={getAttachmentUrl} />
-                  ) : (
-                    <div className="empty-mini">Nenhuma arte anexada ainda.</div>
-                  )}
+                  <label>Cliente</label>
+                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{clientName}</div>
                 </div>
               )}
-
-              {artCopy && (
+              {!editing && allMode && (
                 <div className="field">
-                  <label>Copy da arte</label>
-                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{artCopy}</div>
-                </div>
-              )}
-              {caption && (
-                <div className="field">
-                  <label>Legenda</label>
-                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{caption}</div>
-                </div>
-              )}
-              {platformIds.length > 0 && (
-                <div className="field">
-                  <label>Plataforma</label>
-                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
-                    {platforms.filter((p) => platformIds.includes(p.id)).map((p) => p.name).join(', ')}
-                  </div>
-                </div>
-              )}
-            </>
-          ) : (
-            <>
-              <div className="field">
-                <label htmlFor="f-title">Título</label>
-                <input id="f-title" type="text" value={title}
-                  placeholder="Ex.: Reel de bastidores — outubro" onChange={(e) => setTitle(e.target.value)} />
-              </div>
-              <div className="field">
-                <label>Tipo de conteúdo</label>
-                <div className="seg-group">
-                  {CONTENT_FORMATS.map((f) => (
-                    <SegButton key={f.id} active={contentFormat === f.id} onClick={() => setContentFormat(f.id)}>
-                      {f.label}
-                    </SegButton>
-                  ))}
-                </div>
-              </div>
-
-              {contentFormat === 'video' ? (
-                <div className="field">
-                  <label htmlFor="f-video">Link do vídeo (Drive)</label>
-                  <input id="f-video" type="url" value={videoUrl}
-                    placeholder="https://drive.google.com/…" onChange={(e) => setVideoUrl(e.target.value)} />
-                  {videoUrl && (
-                    <a className="btn btn-ghost" style={{ marginTop: 8, display: 'inline-block' }} href={videoUrl} target="_blank" rel="noreferrer">
-                      Abrir vídeo
-                    </a>
-                  )}
-                </div>
-              ) : (
-                <div className="field">
-                  <label>Arte{contentFormat === 'carrossel' ? ' (carrossel)' : ''}</label>
-                  {editing ? (
-                    attLoading ? (
-                      <div className="empty-mini">Carregando…</div>
-                    ) : imageAttachments.length > 0 ? (
-                      <ImageCarousel attachments={imageAttachments} getAttachmentUrl={getAttachmentUrl} />
-                    ) : (
-                      <div className="empty-mini">Nenhuma arte anexada ainda.</div>
-                    )
-                  ) : (
-                    pendingFiles.length === 0 && <div className="empty-mini">Nenhuma arte anexada ainda.</div>
-                  )}
-                  <div className="attachment-list" style={{ marginTop: 10 }}>
-                    {editing && attachments.map((att) => (
-                      <div className="attachment-item" key={att.id}>
-                        <span className="attachment-name">{att.file_name}</span>
-                        <span className="attachment-size">{fmtBytes(att.size_bytes)}</span>
-                        <button type="button" className="attachment-remove" onClick={() => handleRemoveAttachment(att)} aria-label="Remover arte">&times;</button>
-                      </div>
-                    ))}
-                    {!editing && pendingFiles.map((f, i) => (
-                      <div className="attachment-item" key={i}>
-                        <span className="attachment-name">{f.name}</span>
-                        <span className="attachment-size">{fmtBytes(f.size)}</span>
-                        <button type="button" className="attachment-remove" onClick={() => removePendingFile(i)} aria-label="Remover arte">&times;</button>
-                      </div>
-                    ))}
-                    <label className={`btn btn-ghost attachment-add-btn${uploadingNow ? ' disabled' : ''}`}>
-                      {uploadingNow ? 'Enviando…' : '+ Adicionar arte'}
-                      <input type="file" accept="image/*" multiple disabled={uploadingNow} onChange={handleFilesSelected} style={{ display: 'none' }} />
-                    </label>
-                  </div>
-                </div>
-              )}
-
-              <div className="field">
-                <label htmlFor="f-artcopy">Copy da arte</label>
-                <textarea id="f-artcopy" value={artCopy}
-                  placeholder="Texto que vai dentro da arte…" onChange={(e) => setArtCopy(e.target.value)} />
-              </div>
-              <div className="field">
-                <label htmlFor="f-caption">Legenda</label>
-                <textarea id="f-caption" value={caption}
-                  placeholder="Legenda do post…" onChange={(e) => setCaption(e.target.value)} />
-              </div>
-              <div className="field">
-                <label htmlFor="f-desc">Notas internas</label>
-                <textarea id="f-desc" value={description}
-                  placeholder="Contexto, links, observações…" onChange={(e) => setDescription(e.target.value)} />
-              </div>
-
-              <div className="field">
-                <label htmlFor="f-assignee">Responsável</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  {assigneeId && <span className="team-dot" style={{ background: personColorVar(assignableProfiles.find((p) => p.id === assigneeId)), flex: '0 0 auto' }} />}
-                  <select id="f-assignee" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
-                    <option value="">Sem responsável</option>
-                    {assignableProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                  <label htmlFor="f-client">Cliente</label>
+                  <select id="f-client" value={clientId} disabled={readOnly}
+                    onChange={(e) => setClientId(e.target.value)}>
+                    <option value="">Selecione o cliente…</option>
+                    {clients.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
                   </select>
                 </div>
-              </div>
+              )}
               <div className="field">
                 <label htmlFor="f-category">Categoria</label>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
-                  {categoryId && <span className="team-dot" style={{ background: categoryColorVar(categories.find((c) => c.id === categoryId)), flex: '0 0 auto' }} />}
-                  <select id="f-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
-                    <option value="">Sem categoria</option>
-                    {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
-                  </select>
-                </div>
+                {readOnly ? (
+                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                    {categories.find((c) => c.id === categoryId)?.name || 'Sem categoria'}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                    {categoryId && <span className="team-dot" style={{ background: categoryColorVar(categories.find((c) => c.id === categoryId)), flex: '0 0 auto' }} />}
+                    <select id="f-category" value={categoryId} onChange={(e) => setCategoryId(e.target.value)}>
+                      <option value="">Sem categoria</option>
+                      {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                    </select>
+                  </div>
+                )}
               </div>
-              {platforms.length > 0 && (
+              {(editorialTags.length > 0 || editorialTagIds.length > 0) && (
+                <div className="field">
+                  <label>Linha editorial</label>
+                  {readOnly ? (
+                    <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                      {editorialTagIds.length > 0
+                        ? editorialTags.filter((t) => editorialTagIds.includes(t.id)).map((t) => t.name).join(', ')
+                        : 'Nenhuma'}
+                    </div>
+                  ) : (
+                    <div className="seg-group">
+                      {editorialTags.map((t) => (
+                        <SegButton key={t.id} active={editorialTagIds.includes(t.id)} onClick={() => toggleEditorialTag(t.id)}>
+                          {t.name}
+                        </SegButton>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {(platforms.length > 0 || platformIds.length > 0) && (
                 <div className="field">
                   <label>Plataforma</label>
+                  {readOnly ? (
+                    <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                      {platformIds.length > 0
+                        ? platforms.filter((p) => platformIds.includes(p.id)).map((p) => p.name).join(', ')
+                        : 'Nenhuma'}
+                    </div>
+                  ) : (
+                    <div className="seg-group">
+                      {platforms.map((p) => (
+                        <SegButton key={p.id} active={platformIds.includes(p.id)} onClick={() => togglePlatform(p.id)}>
+                          {p.name}
+                        </SegButton>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+              {(purpose || !readOnly) && (
+                <div className="field">
+                  <label htmlFor="f-purpose">Intenção</label>
+                  {readOnly ? (
+                    <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{purpose || 'Não informada'}</div>
+                  ) : (
+                    <input id="f-purpose" type="text" value={purpose}
+                      placeholder="Ex.: educar, vender, engajar…" onChange={(e) => setPurpose(e.target.value)} />
+                  )}
+                </div>
+              )}
+              <div className="field">
+                <label htmlFor="f-assignee">Responsável</label>
+                {readOnly ? (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7, fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                    {assigneeId && <span className="team-dot" style={{ background: personColorVar(assignableProfiles.find((p) => p.id === assigneeId)), flex: '0 0 auto' }} />}
+                    {assignableProfiles.find((p) => p.id === assigneeId)?.name || 'Sem responsável'}
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 7 }}>
+                    {assigneeId && <span className="team-dot" style={{ background: personColorVar(assignableProfiles.find((p) => p.id === assigneeId)), flex: '0 0 auto' }} />}
+                    <select id="f-assignee" value={assigneeId} onChange={(e) => setAssigneeId(e.target.value)}>
+                      <option value="">Sem responsável</option>
+                      {assignableProfiles.map((p) => <option key={p.id} value={p.id}>{p.name}</option>)}
+                    </select>
+                  </div>
+                )}
+              </div>
+              {!readOnly && (
+                <div className="field">
+                  <label>Status</label>
                   <div className="seg-group">
-                    {platforms.map((p) => (
-                      <SegButton key={p.id} active={platformIds.includes(p.id)} onClick={() => togglePlatform(p.id)}>
-                        {p.name}
+                    {CONTENT_STAGES.map((s) => (
+                      <SegButton key={s.id} active={stage === s.id} onClick={() => setStage(s.id)}>
+                        {s.label}
                       </SegButton>
                     ))}
                   </div>
                 </div>
               )}
               <div className="field">
-                <label>Status</label>
-                <div className="seg-group">
-                  {STAGES.map((s) => (
-                    <SegButton key={s.id} active={stage === s.id} onClick={() => setStage(s.id)}>
-                      {s.label}
-                    </SegButton>
-                  ))}
-                </div>
-              </div>
-              <div className="field-row">
-                <div className="field">
-                  <label>Prioridade</label>
+                <label>Prioridade</label>
+                {readOnly ? (
+                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                    {{ baixa: 'Baixa', normal: 'Normal', alta: 'Alta' }[priority] || priority}
+                  </div>
+                ) : (
                   <div className="seg-group">
                     {[['baixa', 'Baixa'], ['normal', 'Normal'], ['alta', 'Alta']].map(([id, label]) => (
                       <SegButton key={id} active={priority === id} onClick={() => setPriority(id)}>
@@ -444,69 +422,291 @@ export default function ContentModal({ task, onClose }) {
                       </SegButton>
                     ))}
                   </div>
-                </div>
-                <div className="field">
-                  <label htmlFor="f-due">Prazo</label>
-                  <input id="f-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
-                </div>
+                )}
               </div>
-            </>
-          )}
+              <div className="field">
+                <label htmlFor="f-due">Prazo</label>
+                {readOnly ? (
+                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{dueDate ? fmtDateLong(dueDate) : 'Sem prazo'}</div>
+                ) : (
+                  <input id="f-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                )}
+              </div>
+            </div>
 
-          {editing && feedback.length > 0 && (
-            <div className="field">
-              <label>Histórico de aprovação</label>
-              <div className="feedback-list">
-                {feedback.map((f) => (
-                  <div className={`feedback-item ${f.action}`} key={f.id}>
-                    <div className="feedback-head">
-                      <strong>{f.author_name || 'Alguém'}</strong>
-                      <span>{f.action === 'approved' ? 'aprovou' : 'pediu ajuste'} · {fmtDateLong(f.created_at)}</span>
-                    </div>
-                    {f.message && <p>{f.message}</p>}
-                  </div>
+            {/* direita: Plano / Mídia / Publicação */}
+            <div className="modal-col-main">
+              <div className="content-phase-tabs">
+                {CONTENT_PHASES.map((p) => (
+                  <button
+                    key={p.id}
+                    type="button"
+                    className={`content-phase-tab${activeTab === p.id ? ' active' : ''}`}
+                    onClick={() => setActiveTab(p.id)}
+                  >
+                    {p.label}
+                  </button>
                 ))}
               </div>
-            </div>
-          )}
 
-          {editing && !task.archived && task.stage === 'aprovacao' && (
-            <div className="field approval-actions">
-              <label>Aprovação do cliente</label>
-              {!showAdjustBox ? (
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button className="btn btn-primary" onClick={handleApprove} disabled={reviewSaving}>Aprovar</button>
-                  <button className="btn btn-ghost" onClick={() => setShowAdjustBox(true)} disabled={reviewSaving}>Pedir ajuste</button>
-                </div>
-              ) : (
-                <div>
-                  <textarea
-                    value={adjustMessage}
-                    onChange={(e) => setAdjustMessage(e.target.value)}
-                    placeholder="O que precisa ajustar?"
-                    autoFocus
-                  />
-                  <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
-                    <button className="btn btn-ghost" onClick={() => { setShowAdjustBox(false); setAdjustMessage(''); clearDraft(feedbackDraftKey); }} disabled={reviewSaving}>
-                      Cancelar
-                    </button>
-                    <button className="btn btn-primary" onClick={handleRequestChanges} disabled={reviewSaving || !adjustMessage.trim()}>
-                      Enviar pedido de ajuste
-                    </button>
+              {activeTab === 'plano' && (
+                <>
+                  {readOnly ? (
+                    <div className="field">
+                      <label>Título</label>
+                      <div style={{ fontSize: 14.5, color: 'var(--text-primary)', fontWeight: 600 }}>{title}</div>
+                    </div>
+                  ) : (
+                    <div className="field">
+                      <label htmlFor="f-title">Título</label>
+                      <input id="f-title" type="text" value={title}
+                        placeholder="Ex.: Reel de bastidores — outubro" onChange={(e) => setTitle(e.target.value)} />
+                    </div>
+                  )}
+                  {readOnly ? (
+                    description && (
+                      <div className="field">
+                        <label>Notas internas</label>
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{description}</div>
+                      </div>
+                    )
+                  ) : (
+                    <div className="field">
+                      <label htmlFor="f-desc">Notas internas</label>
+                      <textarea id="f-desc" value={description}
+                        placeholder="Contexto, links, observações…" onChange={(e) => setDescription(e.target.value)} />
+                    </div>
+                  )}
+                </>
+              )}
+
+              {activeTab === 'midia' && (
+                <>
+                  <div className="field">
+                    <label>Tipo de conteúdo</label>
+                    {readOnly ? (
+                      <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{contentFormatLabel(contentFormat)}</div>
+                    ) : (
+                      <div className="seg-group">
+                        {CONTENT_FORMATS.map((f) => (
+                          <SegButton key={f.id} active={contentFormat === f.id} onClick={() => setContentFormat(f.id)}>
+                            {f.label}
+                          </SegButton>
+                        ))}
+                      </div>
+                    )}
                   </div>
-                </div>
+
+                  {contentFormat === 'video' ? (
+                    readOnly ? (
+                      videoUrl && (
+                        <div className="field">
+                          <label>Vídeo</label>
+                          <a className="btn btn-ghost" style={{ display: 'inline-block' }} href={videoUrl} target="_blank" rel="noreferrer">
+                            Abrir vídeo
+                          </a>
+                        </div>
+                      )
+                    ) : (
+                      <div className="field">
+                        <label htmlFor="f-video">Link do vídeo (Drive)</label>
+                        <input id="f-video" type="url" value={videoUrl}
+                          placeholder="https://drive.google.com/…" onChange={(e) => setVideoUrl(e.target.value)} />
+                        {videoUrl && (
+                          <a className="btn btn-ghost" style={{ marginTop: 8, display: 'inline-block' }} href={videoUrl} target="_blank" rel="noreferrer">
+                            Abrir vídeo
+                          </a>
+                        )}
+                      </div>
+                    )
+                  ) : (
+                    <div className="field">
+                      <label>Arte{contentFormat === 'carrossel' ? ' (carrossel)' : ''}</label>
+                      {editing ? (
+                        attLoading ? (
+                          <div className="empty-mini">Carregando…</div>
+                        ) : imageAttachments.length > 0 ? (
+                          <ImageCarousel attachments={imageAttachments} getAttachmentUrl={getAttachmentUrl} />
+                        ) : (
+                          <div className="empty-mini">Nenhuma arte anexada ainda.</div>
+                        )
+                      ) : (
+                        pendingFiles.length === 0 && <div className="empty-mini">Nenhuma arte anexada ainda.</div>
+                      )}
+                      {!readOnly && (
+                        <div className="attachment-list" style={{ marginTop: 10 }}>
+                          {editing && attachments.map((att) => (
+                            <div className="attachment-item" key={att.id}>
+                              <span className="attachment-name">{att.file_name}</span>
+                              <span className="attachment-size">{fmtBytes(att.size_bytes)}</span>
+                              <button type="button" className="attachment-remove" onClick={() => handleRemoveAttachment(att)} aria-label="Remover arte">&times;</button>
+                            </div>
+                          ))}
+                          {!editing && pendingFiles.map((f, i) => (
+                            <div className="attachment-item" key={i}>
+                              <span className="attachment-name">{f.name}</span>
+                              <span className="attachment-size">{fmtBytes(f.size)}</span>
+                              <button type="button" className="attachment-remove" onClick={() => removePendingFile(i)} aria-label="Remover arte">&times;</button>
+                            </div>
+                          ))}
+                          <label className={`btn btn-ghost attachment-add-btn${uploadingNow ? ' disabled' : ''}`}>
+                            {uploadingNow ? 'Enviando…' : '+ Adicionar arte'}
+                            <input type="file" accept="image/*" multiple disabled={uploadingNow} onChange={handleFilesSelected} style={{ display: 'none' }} />
+                          </label>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {contentFormat === 'carrossel' ? (
+                    <div className="field">
+                      <label>Copy de cada tela{artCopySlides.length > 1 ? ` (${artCopySlides.length})` : ''}</label>
+                      {readOnly ? (
+                        artCopySlides.some((s) => s?.trim()) ? (
+                          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+                            {artCopySlides.map((s, i) => (
+                              <div key={i}>
+                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 2 }}>Tela {i + 1}</div>
+                                <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{s?.trim() || '—'}</div>
+                              </div>
+                            ))}
+                          </div>
+                        ) : (
+                          <div className="empty-mini">Nenhuma copy definida ainda.</div>
+                        )
+                      ) : (
+                        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                          {artCopySlides.map((s, i) => (
+                            <div key={i} style={{ display: 'flex', gap: 6, alignItems: 'flex-start' }}>
+                              <div style={{ flex: 1 }}>
+                                <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 2 }}>Tela {i + 1}</div>
+                                <textarea value={s} placeholder={`Texto da tela ${i + 1}…`} onChange={(e) => updateCopySlide(i, e.target.value)} />
+                              </div>
+                              {artCopySlides.length > 1 && (
+                                <button type="button" className="attachment-remove" style={{ marginTop: 20 }}
+                                  onClick={() => removeCopySlide(i)} aria-label={`Remover tela ${i + 1}`}>&times;</button>
+                              )}
+                            </div>
+                          ))}
+                          <button type="button" className="btn btn-ghost" style={{ alignSelf: 'flex-start' }} onClick={addCopySlide}>
+                            + Adicionar tela
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  ) : readOnly ? (
+                    artCopy && (
+                      <div className="field">
+                        <label>Copy da arte</label>
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{artCopy}</div>
+                      </div>
+                    )
+                  ) : (
+                    <div className="field">
+                      <label htmlFor="f-artcopy">Copy da arte</label>
+                      <textarea id="f-artcopy" value={artCopy}
+                        placeholder="Texto que vai dentro da arte…" onChange={(e) => setArtCopy(e.target.value)} />
+                    </div>
+                  )}
+
+                  {editing && feedback.length > 0 && (
+                    <div className="field">
+                      <label>Histórico de aprovação</label>
+                      <div className="feedback-list">
+                        {feedback.map((f) => (
+                          <div className={`feedback-item ${f.action}`} key={f.id}>
+                            <div className="feedback-head">
+                              <strong>{f.author_name || 'Alguém'}</strong>
+                              <span>{f.action === 'approved' ? 'aprovou' : 'pediu ajuste'} · {fmtDateLong(f.created_at)}</span>
+                            </div>
+                            {f.message && <p>{f.message}</p>}
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+
+                  {editing && !task.archived && approvalGateLabel && (
+                    <div className="field approval-actions">
+                      <label>{approvalGateLabel}</label>
+                      {!showAdjustBox ? (
+                        <div style={{ display: 'flex', gap: 8 }}>
+                          <button className="btn btn-primary" onClick={handleApprove} disabled={reviewSaving}>Aprovar</button>
+                          <button className="btn btn-ghost" onClick={() => setShowAdjustBox(true)} disabled={reviewSaving}>Pedir ajuste</button>
+                        </div>
+                      ) : (
+                        <div>
+                          <textarea
+                            value={adjustMessage}
+                            onChange={(e) => setAdjustMessage(e.target.value)}
+                            placeholder="O que precisa ajustar?"
+                            autoFocus
+                          />
+                          <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                            <button className="btn btn-ghost" onClick={() => { setShowAdjustBox(false); setAdjustMessage(''); clearDraft(feedbackDraftKey); }} disabled={reviewSaving}>
+                              Cancelar
+                            </button>
+                            <button className="btn btn-primary" onClick={handleRequestChanges} disabled={reviewSaving || !adjustMessage.trim()}>
+                              Enviar pedido de ajuste
+                            </button>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              )}
+
+              {activeTab === 'publicacao' && (
+                <>
+                  {readOnly ? (
+                    caption && (
+                      <div className="field">
+                        <label>Legenda</label>
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{caption}</div>
+                      </div>
+                    )
+                  ) : (
+                    <div className="field">
+                      <label htmlFor="f-caption">Legenda</label>
+                      <textarea id="f-caption" value={caption}
+                        placeholder="Legenda do post…" onChange={(e) => setCaption(e.target.value)} />
+                    </div>
+                  )}
+
+                  {editing && !task.archived && !readOnly && stage === 'agendado' && (
+                    <div className="field approval-actions">
+                      <label>Publicação</label>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                        <input type="date" value={publishedAt || todayStr()} onChange={(e) => setPublishedAt(e.target.value)} />
+                        <button className="btn btn-primary" onClick={handleMarkPublished} disabled={reviewSaving}>
+                          Marcar como publicado
+                        </button>
+                      </div>
+                    </div>
+                  )}
+
+                  {stage === 'publicado' && (
+                    <div className="field">
+                      <label htmlFor="f-published">Data real de publicação</label>
+                      {readOnly ? (
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{publishedAt ? fmtDateLong(publishedAt) : 'Não informada'}</div>
+                      ) : (
+                        <input id="f-published" type="date" value={publishedAt} onChange={(e) => setPublishedAt(e.target.value)} />
+                      )}
+                    </div>
+                  )}
+                </>
               )}
             </div>
-          )}
-          </div>
 
-          {/* conversa do conteúdo — mesmo componente de @menção e autoria que já
-              existe nas Demandas, só que até agora nunca tinha sido ligado aqui */}
-          {editing && (
-            <div className="modal-col-comments">
-              <TaskComments taskId={task.id} />
-            </div>
-          )}
+            {/* conversa do conteúdo — mesmo componente de @menção e autoria que já
+                existe nas Demandas */}
+            {editing && (
+              <div className="modal-col-comments">
+                <TaskComments taskId={task.id} />
+              </div>
+            )}
           </div>
 
           <div className="modal-actions">
@@ -514,7 +714,7 @@ export default function ContentModal({ task, onClose }) {
               <button className="btn btn-danger" onClick={handleDelete}>Excluir</button>
             ) : <span />}
             <div style={{ display: 'flex', gap: 8 }}>
-              {editing && !readOnly && (task.stage === 'done' || task.archived) && (
+              {editing && !readOnly && (stage === 'publicado' || task.archived) && (
                 <button className="btn btn-ghost" onClick={handleArchiveToggle}>
                   {task.archived ? 'Desarquivar' : 'Arquivar'}
                 </button>
