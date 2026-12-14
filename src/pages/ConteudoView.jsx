@@ -260,6 +260,10 @@ function CalItem({ task, thumb, onClick }) {
 }
 
 function ContentCard({ task, thumbUrl, imgCount, client, assignee, onClick }) {
+  const { platforms } = useData();
+  const taskPlatforms = task.platform_ids?.length
+    ? platforms.filter((p) => task.platform_ids.includes(p.id))
+    : [];
   return (
     <button className="content-card" onClick={onClick}>
       <div className="content-thumb">
@@ -279,6 +283,7 @@ function ContentCard({ task, thumbUrl, imgCount, client, assignee, onClick }) {
         <div className="content-card-title">{task.title}</div>
         <div className="content-card-meta">
           <span className="content-format-tag">{contentFormatLabel(task.content_format)}</span>
+          {taskPlatforms.map((p) => <span className="content-format-tag" key={p.id}>{p.name}</span>)}
           {client && <span className="tname-sub">{client.name}</span>}
           {task.due_date && <span className="due-pill mono">{relDays(task.due_date)}</span>}
           {assignee && (
