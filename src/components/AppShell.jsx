@@ -12,6 +12,7 @@ import SolicitacoesView from '../pages/SolicitacoesView.jsx';
 import ArchivedView from '../pages/ArchivedView.jsx';
 import ConteudoView from '../pages/ConteudoView.jsx';
 import MencoesView from '../pages/MencoesView.jsx';
+import FiscalView from '../pages/FiscalView.jsx';
 
 export default function AppShell() {
   const { role } = useAuth();
@@ -108,6 +109,7 @@ export default function AppShell() {
           {!noClients && effectiveView === 'solicitacoes' && <SolicitacoesView />}
           {!noClients && effectiveView === 'archived' && <ArchivedView />}
           {effectiveView === 'admin' && <AdminView />}
+          {effectiveView === 'fiscal' && isAdmin && <FiscalView />}
         </div>
       </div>
       <ChatPanel />

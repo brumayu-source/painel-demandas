@@ -8,6 +8,7 @@ import { MentionsProvider } from './context/MentionsContext.jsx';
 import { supabaseConfigured } from './lib/supabase.js';
 import Login from './pages/Login.jsx';
 import AppShell from './components/AppShell.jsx';
+import FiscalShell from './components/FiscalShell.jsx';
 
 function Gate() {
   const { session, profile } = useAuth();
@@ -21,6 +22,9 @@ function Gate() {
   // DataProvider/AppShell inteiro (resetando filtros, seleção de cliente
   // etc.), dando a impressão de que a página tinha recarregado do zero.
   if (!profile) return <div className="centered-msg">Carregando seu perfil…</div>;
+
+  // a contadora só enxerga o Fiscal: nada de demandas, clientes, chat ou presença
+  if (profile.role === 'contador') return <FiscalShell />;
 
   return (
     <PresenceProvider>

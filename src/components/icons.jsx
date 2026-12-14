@@ -64,6 +64,17 @@ export const IconGear = () => (
   />
 );
 
+export const IconFiscal = () => (
+  <Icon
+    paths={
+      <>
+        <path d="M5 2.8h10a1 1 0 0 1 1 1v13.4l-2-1.2-2 1.2-2-1.2-2 1.2-2-1.2-2 1.2V3.8a1 1 0 0 1 1-1z" />
+        <path d="M7.5 7h5M7.5 10h5" />
+      </>
+    }
+  />
+);
+
 export const IconSearch = () => (
   <Icon
     size={14}
