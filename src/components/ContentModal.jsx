@@ -8,10 +8,11 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { IconChevronLeft, IconChevronRight } from './icons.jsx';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft.js';
+import TaskComments from './TaskComments.jsx';
 
 export default function ContentModal({ task, onClose }) {
   const {
-    clients, assignableProfiles, selectedClientId, categories,
+    clients, assignableProfiles, selectedClientId, categories, platforms,
     createTask, updateTask, deleteTask, canWrite,
     listAttachments, uploadAttachment, deleteAttachment, getAttachmentUrl,
     listFeedback, submitContentReview,
@@ -43,7 +44,12 @@ export default function ContentModal({ task, onClose }) {
   const [artCopy, setArtCopy] = useState(draft?.artCopy ?? task?.art_copy ?? '');
   const [caption, setCaption] = useState(draft?.caption ?? task?.caption ?? '');
   const [videoUrl, setVideoUrl] = useState(draft?.videoUrl ?? task?.video_url ?? '');
+  const [platformIds, setPlatformIds] = useState(draft?.platformIds ?? task?.platform_ids ?? []);
   const [saving, setSaving] = useState(false);
+
+  function togglePlatform(id) {
+    setPlatformIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
 
   const [attachments, setAttachments] = useState([]);
   const [attLoading, setAttLoading] = useState(editing);
@@ -76,11 +82,11 @@ export default function ContentModal({ task, onClose }) {
     const t = setTimeout(() => {
       saveDraft(draftKey, {
         title, description, clientId, categoryId, assigneeId, dueDate, stage, priority,
-        contentFormat, artCopy, caption, videoUrl,
+        contentFormat, artCopy, caption, videoUrl, platformIds,
       });
     }, 400);
     return () => clearTimeout(t);
-  }, [readOnly, draftKey, title, description, clientId, categoryId, assigneeId, dueDate, stage, priority, contentFormat, artCopy, caption, videoUrl]);
+  }, [readOnly, draftKey, title, description, clientId, categoryId, assigneeId, dueDate, stage, priority, contentFormat, artCopy, caption, videoUrl, platformIds]);
 
   // salva o rascunho do comentário de ajuste (viewer) localmente a cada mudança
   useEffect(() => {
@@ -154,6 +160,7 @@ export default function ContentModal({ task, onClose }) {
       art_copy: artCopy.trim(),
       caption: caption.trim(),
       video_url: contentFormat === 'video' ? (videoUrl.trim() || null) : null,
+      platform_ids: platformIds,
       ...(!editing && allMode ? { client_id: clientId } : {}),
     };
     const result = editing ? await updateTask(task.id, fields) : await createTask(fields);
@@ -214,7 +221,7 @@ export default function ContentModal({ task, onClose }) {
 
   return (
     <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) handleClose(); }}>
-      <div className="modal">
+      <div className={`modal${editing ? ' wide' : ''}`}>
         <div className="modal-head">
           <h2>{editing ? (readOnly ? 'Conteúdo' : 'Editar conteúdo') : 'Novo conteúdo'}</h2>
           <button className="modal-close" onClick={handleClose} aria-label="Fechar">&times;</button>
@@ -247,6 +254,8 @@ export default function ContentModal({ task, onClose }) {
               </select>
             </div>
           )}
+          <div className={`modal-cols-wrap${editing ? ' content-with-comments' : ''}`}>
+          <div className="modal-col-main">
           {readOnly ? (
             <>
               <div className="field">
@@ -290,6 +299,14 @@ export default function ContentModal({ task, onClose }) {
                 <div className="field">
                   <label>Legenda</label>
                   <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{caption}</div>
+                </div>
+              )}
+              {platformIds.length > 0 && (
+                <div className="field">
+                  <label>Plataforma</label>
+                  <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>
+                    {platforms.filter((p) => platformIds.includes(p.id)).map((p) => p.name).join(', ')}
+                  </div>
                 </div>
               )}
             </>
@@ -395,6 +412,18 @@ export default function ContentModal({ task, onClose }) {
                   </select>
                 </div>
               </div>
+              {platforms.length > 0 && (
+                <div className="field">
+                  <label>Plataforma</label>
+                  <div className="seg-group">
+                    {platforms.map((p) => (
+                      <SegButton key={p.id} active={platformIds.includes(p.id)} onClick={() => togglePlatform(p.id)}>
+                        {p.name}
+                      </SegButton>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="field">
                 <label>Status</label>
                 <div className="seg-group">
@@ -469,6 +498,16 @@ export default function ContentModal({ task, onClose }) {
               )}
             </div>
           )}
+          </div>
+
+          {/* conversa do conteúdo — mesmo componente de @menção e autoria que já
+              existe nas Demandas, só que até agora nunca tinha sido ligado aqui */}
+          {editing && (
+            <div className="modal-col-comments">
+              <TaskComments taskId={task.id} />
+            </div>
+          )}
+          </div>
 
           <div className="modal-actions">
             {editing && !readOnly ? (
