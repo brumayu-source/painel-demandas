@@ -11,6 +11,7 @@ const TABS = [
   { id: 'clients', label: 'Clientes' },
   { id: 'teams', label: 'Times' },
   { id: 'categories', label: 'Categorias' },
+  { id: 'platforms', label: 'Plataformas' },
 ];
 
 export default function AdminView() {
@@ -28,6 +29,7 @@ export default function AdminView() {
       {tab === 'clients' && <ClientsTab />}
       {tab === 'teams' && <TeamsTab />}
       {tab === 'categories' && <CategoriesTab />}
+      {tab === 'platforms' && <PlatformsTab />}
     </div>
   );
 }
@@ -45,7 +47,6 @@ function UsersTab() {
   const toast = useToast();
   const [profiles, setProfiles] = useState([]);
   const [profileClients, setProfileClients] = useState([]); // [{profile_id, client_id}]
-  const [fiscalShares, setFiscalShares] = useState([]); // acesso da contadora ao Fiscal (só do usuário logado)
   const [loading, setLoading] = useState(true);
 
   const [creating, setCreating] = useState(false);
@@ -59,21 +60,19 @@ function UsersTab() {
   const [viewingProfileId, setViewingProfileId] = useState(null);
 
   const reload = useCallback(async () => {
-    const [{ data: p, error: e1 }, { data: pc, error: e2 }, { data: fs }] = await Promise.all([
+    const [{ data: p, error: e1 }, { data: pc, error: e2 }] = await Promise.all([
       supabase.from('profiles').select('*').order('created_at'),
       supabase.from('profile_clients').select('*'),
-      supabase.from('fiscal_shares').select('*').eq('owner_id', currentUser.id),
     ]);
     if (e1 || e2) toast('Não foi possível carregar usuários: ' + (e1 || e2).message);
     setProfiles(p || []);
     setProfileClients(pc || []);
-    setFiscalShares(fs || []);
     setLoading(false);
     // mantém o resto do app (barra lateral, seletor de responsável, avatares
     // nos cards) sincronizado assim que algo muda aqui — sem isso, só
     // atualizava depois de recarregar a página inteira
     reloadProfiles();
-  }, [toast, reloadProfiles, currentUser?.id]);
+  }, [toast, reloadProfiles]);
 
   useEffect(() => { reload(); }, [reload]);
 
@@ -104,26 +103,6 @@ function UsersTab() {
       const { error } = await supabase.from('profile_clients').insert({ profile_id: profileId, client_id: clientId });
       if (error) { toast('Erro: ' + error.message); return; }
     }
-    reload();
-  }
-
-  // Fiscal: só quem tem o papel Contador pode receber acesso, e só a pessoa logada (dona) libera/revoga.
-  async function shareFiscal(profileId) {
-    const { error } = await supabase.from('fiscal_shares').insert({ owner_id: currentUser.id, contador_id: profileId, can_edit: true });
-    if (error) { toast('Não foi possível liberar o Fiscal: ' + error.message); return; }
-    reload();
-  }
-
-  async function setFiscalEdit(profileId, canEdit) {
-    const { error } = await supabase.from('fiscal_shares').update({ can_edit: canEdit }).eq('owner_id', currentUser.id).eq('contador_id', profileId);
-    if (error) { toast('Não foi possível mudar a permissão: ' + error.message); return; }
-    reload();
-  }
-
-  async function revokeFiscal(profileId) {
-    if (!window.confirm('Revogar o acesso desta pessoa ao Fiscal? Ela deixa de ver os dados imediatamente.')) return;
-    const { error } = await supabase.from('fiscal_shares').delete().eq('owner_id', currentUser.id).eq('contador_id', profileId);
-    if (error) { toast('Não foi possível revogar: ' + error.message); return; }
     reload();
   }
 
@@ -293,11 +272,10 @@ function UsersTab() {
                     <option value="admin">Admin</option>
                     <option value="editor">Editor</option>
                     <option value="viewer">Viewer</option>
-                    <option value="contador">Contador</option>
                   </select>
                 </td>
                 <td data-label="Cor">
-                  {p.role === 'viewer' || p.role === 'contador' ? (
+                  {p.role === 'viewer' ? (
                     <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>—</span>
                   ) : (
                     <div className="color-swatch-list">
@@ -318,24 +296,6 @@ function UsersTab() {
                 <td data-label="Clientes com acesso">
                   {p.role === 'admin' ? (
                     <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>vê todos (admin)</span>
-                  ) : p.role === 'contador' ? (
-                    (() => {
-                      const sh = fiscalShares.find((s) => s.contador_id === p.id);
-                      return sh ? (
-                        <div className="fiscal-access">
-                          <label className="fiscal-toggle">
-                            <input type="checkbox" checked={sh.can_edit} onChange={(e) => setFiscalEdit(p.id, e.target.checked)} />
-                            Fiscal: pode editar
-                          </label>
-                          <button type="button" className="btn btn-danger" onClick={() => revokeFiscal(p.id)}>Revogar acesso</button>
-                        </div>
-                      ) : (
-                        <div className="fiscal-access">
-                          <button type="button" className="btn btn-secondary" onClick={() => shareFiscal(p.id)}>Dar acesso ao Fiscal</button>
-                          <span style={{ color: 'var(--text-muted)', fontSize: 12 }}>só vê o Fiscal, nada de demandas</span>
-                        </div>
-                      );
-                    })()
                   ) : (
                     <div className="client-chip-list">
                       {clients.map((c) => {
@@ -465,6 +425,43 @@ function CategoriesTab() {
       {categories.length === 0 && <div className="empty-mini">Nenhuma categoria ainda.</div>}
       <div className="add-inline">
         <input type="text" placeholder="Nome da nova categoria" value={newName} onChange={(e) => setNewName(e.target.value)} />
+        <button className="btn btn-ghost" onClick={handleAdd}>+ Adicionar</button>
+      </div>
+    </div>
+  );
+}
+
+function PlatformsTab() {
+  const { platforms, createPlatform, renamePlatform, removePlatform } = useData();
+  const toast = useToast();
+  const [newName, setNewName] = useState('');
+
+  async function handleAdd() {
+    const name = newName.trim();
+    if (!name) return;
+    const { error } = await createPlatform(name);
+    if (error) { toast('Não foi possível criar: ' + error.message); return; }
+    setNewName('');
+  }
+
+  return (
+    <div className="settings-list" style={{ maxWidth: 480 }}>
+      <p className="sub" style={{ color: 'var(--text-secondary)', fontSize: 13, marginTop: 0 }}>
+        Plataformas de publicação, globais — disponíveis pra todos os clientes (ex.: Instagram, LinkedIn, TikTok).
+      </p>
+      {platforms.map((p) => (
+        <div className="settings-row" key={p.id}>
+          <input
+            type="text"
+            defaultValue={p.name}
+            onBlur={(e) => { const v = e.target.value.trim(); if (v && v !== p.name) renamePlatform(p.id, v); }}
+          />
+          <button onClick={() => removePlatform(p.id)}>Remover</button>
+        </div>
+      ))}
+      {platforms.length === 0 && <div className="empty-mini">Nenhuma plataforma ainda.</div>}
+      <div className="add-inline">
+        <input type="text" placeholder="Nome da nova plataforma" value={newName} onChange={(e) => setNewName(e.target.value)} />
         <button className="btn btn-ghost" onClick={handleAdd}>+ Adicionar</button>
       </div>
     </div>
