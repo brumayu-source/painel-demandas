@@ -151,15 +151,40 @@ export function contentFormatLabel(id) {
   return CONTENT_FORMATS.find((f) => f.id === id)?.label || id;
 }
 
+// fluxo granular de Conteúdo, dividido nas 3 fases (Plano/Mídia/Publicação)
+// que a Giulia descreveu: copy > aprovação > design > aprovação > programação.
+// Cada conteúdo passa por esses estágios em vez do fluxo genérico de Demanda
+// (STAGES, acima) — Demandas continuam usando o de sempre, sem relação com
+// este aqui.
+export const CONTENT_STAGES = [
+  { id: 'planejamento', label: 'Planejamento', phase: 'plano', colorVar: 'var(--border-strong)' },
+  { id: 'copy', label: 'Escrevendo copy', phase: 'midia', colorVar: 'var(--accent)' },
+  { id: 'aprovacao_copy', label: 'Aguardando aprovação (copy)', phase: 'midia', colorVar: 'var(--warning)' },
+  { id: 'design', label: 'Em design', phase: 'midia', colorVar: 'var(--accent)' },
+  { id: 'aprovacao_design', label: 'Aguardando aprovação (design)', phase: 'midia', colorVar: 'var(--warning)' },
+  { id: 'agendado', label: 'Agendado', phase: 'publicacao', colorVar: 'var(--serious)' },
+  { id: 'publicado', label: 'Publicado', phase: 'publicacao', colorVar: 'var(--good)' },
+];
+
+export const CONTENT_PHASES = [
+  { id: 'plano', label: 'Plano' },
+  { id: 'midia', label: 'Mídia' },
+  { id: 'publicacao', label: 'Publicação' },
+];
+
+// a qual fase (Plano/Mídia/Publicação) um estágio de conteúdo pertence — usada
+// pra abrir a aba certa do ContentModal conforme o estágio atual
+export function contentPhaseOf(stage) {
+  return CONTENT_STAGES.find((s) => s.id === stage)?.phase || 'plano';
+}
+
 // status de aprovação de um conteúdo — cor e rótulo específicos pro
-// ambiente de Conteúdo (diferente do status genérico de demanda): verde só
-// quando o cliente aprovou de fato, vermelho quando pediu ajuste, âmbar
-// enquanto está esperando a decisão do cliente. "Em Revisão" também aparece
-// como "Ajuste solicitado" porque é pra onde a demanda volta automaticamente
-// quando o cliente pede ajuste (função submit_content_review) — se um dia
-// usarem esse status pra revisão interna antes de mandar pro cliente, vale
-// revisar esse rótulo.
+// ambiente de Conteúdo (diferente do status genérico de demanda). Mantém os
+// rótulos antigos (aprovacao/review/done) como fallback pra qualquer registro
+// que por acaso não tenha passado pela migração dos estágios granulares.
 export function contentStatusLabel(stage) {
+  const found = CONTENT_STAGES.find((s) => s.id === stage);
+  if (found) return found.label;
   if (stage === 'aprovacao') return 'Aguardando aprovação';
   if (stage === 'review') return 'Ajuste solicitado';
   if (stage === 'done') return 'Aprovado';
@@ -167,6 +192,8 @@ export function contentStatusLabel(stage) {
 }
 
 export function contentStatusColorVar(stage) {
+  const found = CONTENT_STAGES.find((s) => s.id === stage);
+  if (found) return found.colorVar;
   if (stage === 'aprovacao') return 'var(--warning)';
   if (stage === 'review') return 'var(--critical)';
   if (stage === 'done') return 'var(--good)';
