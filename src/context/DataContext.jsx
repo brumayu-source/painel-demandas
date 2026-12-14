@@ -19,6 +19,7 @@ export function DataProvider({ children }) {
   const [tasksLoading, setTasksLoading] = useState(true);
   const [categories, setCategories] = useState([]);
   const [platforms, setPlatforms] = useState([]);
+  const [editorialTags, setEditorialTags] = useState([]);
 
   const setSelectedClientId = useCallback((id) => {
     setSelectedClientIdState(id);
@@ -211,6 +212,42 @@ export function DataProvider({ children }) {
     if (!error) reloadPlatforms();
     return { error };
   }, [reloadPlatforms]);
+
+  // ---------- linha editorial (tags de conteúdo, globais) ----------
+  const reloadEditorialTags = useCallback(async () => {
+    const { data, error } = await supabase.from('editorial_tags').select('*').order('slot');
+    if (!error) setEditorialTags(data || []);
+    return { data, error };
+  }, []);
+
+  useEffect(() => {
+    if (!user) return;
+    reloadEditorialTags();
+    const channel = supabase
+      .channel('editorial_tags-changes')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'editorial_tags' }, () => reloadEditorialTags())
+      .subscribe();
+    return () => supabase.removeChannel(channel);
+  }, [user, reloadEditorialTags]);
+
+  const createEditorialTag = useCallback(async (name) => {
+    const slot = editorialTags.length;
+    const { error } = await supabase.from('editorial_tags').insert({ name, slot });
+    if (!error) reloadEditorialTags();
+    return { error };
+  }, [editorialTags.length, reloadEditorialTags]);
+
+  const renameEditorialTag = useCallback(async (id, name) => {
+    const { error } = await supabase.from('editorial_tags').update({ name }).eq('id', id);
+    if (!error) reloadEditorialTags();
+    return { error };
+  }, [reloadEditorialTags]);
+
+  const removeEditorialTag = useCallback(async (id) => {
+    const { error } = await supabase.from('editorial_tags').delete().eq('id', id);
+    if (!error) reloadEditorialTags();
+    return { error };
+  }, [reloadEditorialTags]);
 
   // ---------- assignable profiles (admin + editor) ----------
   const reloadProfiles = useCallback(async () => {
@@ -560,6 +597,10 @@ export function DataProvider({ children }) {
     createPlatform,
     renamePlatform,
     removePlatform,
+    editorialTags,
+    createEditorialTag,
+    renameEditorialTag,
+    removeEditorialTag,
   };
 
   return <DataContext.Provider value={value}>{children}</DataContext.Provider>;
