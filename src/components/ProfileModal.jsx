@@ -251,5 +251,6 @@ export default function ProfileModal({ profileId, onClose }) {
 function roleLabel(role) {
   if (role === 'admin') return 'admin';
   if (role === 'editor') return 'editor';
+  if (role === 'contador') return 'contador';
   return 'visualização';
 }

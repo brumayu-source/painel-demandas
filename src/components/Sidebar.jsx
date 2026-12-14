@@ -5,7 +5,7 @@ import { useTheme } from '../context/ThemeContext.jsx';
 import { usePresence } from '../context/PresenceContext.jsx';
 import { useMessages } from '../context/MessagesContext.jsx';
 import { useMentions } from '../context/MentionsContext.jsx';
-import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon } from './icons.jsx';
+import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon, IconFiscal } from './icons.jsx';
 import { initials, personColorVar } from '../lib/format.js';
 import ProfileModal from './ProfileModal.jsx';
 
@@ -97,6 +97,9 @@ export default function Sidebar({
         <NavItem active={view === 'archived'} onClick={() => { setView('archived'); onClose?.(); }} icon={<IconArchive />} label="Arquivadas"
           count={archivedCount} />
         {isAdmin && (
+          <NavItem active={view === 'fiscal'} onClick={() => { setView('fiscal'); onClose?.(); }} icon={<IconFiscal />} label="Fiscal" />
+        )}
+        {isAdmin && (
           <NavItem active={view === 'admin'} onClick={() => { setView('admin'); onClose?.(); }} icon={<IconGear />} label="Administração" />
         )}
       </nav>
@@ -162,6 +165,7 @@ export default function Sidebar({
 function roleLabel(role) {
   if (role === 'admin') return 'admin';
   if (role === 'editor') return 'editor';
+  if (role === 'contador') return 'contador';
   return 'visualização';
 }
 
