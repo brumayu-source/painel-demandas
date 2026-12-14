@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
 import {
-  contentFormatLabel, contentStatusLabel, contentStatusColorVar, personColorVar, initials, relDays,
+  contentFormatLabel, contentStatusLabel, contentStatusColorVar, CONTENT_STAGES, personColorVar, initials, relDays,
   MONTHS_LONG, WEEKDAYS_SHORT, buildCalendarWeeks,
 } from '../lib/format.js';
 import { IconPlay, IconContent, IconChevronLeft, IconChevronRight } from '../components/icons.jsx';
@@ -145,10 +145,13 @@ export default function ConteudoView({
         {canWrite && <button className="btn btn-primary" onClick={() => setOpenTask(null)}>+ Novo conteúdo</button>}
       </div>
 
+      {/* legenda com os 7 estágios granulares do fluxo (Plano/Mídia/Publicação)
+          — antes só cobria 3 estados genéricos de aprovação, que não davam
+          mais conta do fluxo novo (copy/design como portões separados) */}
       <div className="content-legend">
-        <span><span className="legend-dot" style={{ background: 'var(--warning)' }} /> Aguardando aprovação</span>
-        <span><span className="legend-dot" style={{ background: 'var(--critical)' }} /> Ajuste solicitado</span>
-        <span><span className="legend-dot" style={{ background: 'var(--good)' }} /> Aprovado</span>
+        {CONTENT_STAGES.map((s) => (
+          <span key={s.id}><span className="legend-dot" style={{ background: s.colorVar }} /> {s.label}</span>
+        ))}
       </div>
 
       {contentTasks.length === 0 && (
