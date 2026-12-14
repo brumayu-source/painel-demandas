@@ -452,22 +452,25 @@ table.list-table tbody tr:last-child td { border-bottom: none; }
    uma conversa longa não empurra o modal inteiro pra baixo */
 .modal-cols-wrap { display: grid; grid-template-columns: 200px 1fr; gap: 26px; align-items: stretch; }
 .modal-cols-wrap.with-comments { grid-template-columns: 200px 1fr 290px; }
-/* Conteúdo não tem a coluna de propriedades (200px) do modal de demanda —
-   aqui é só o corpo do conteúdo + a conversa do lado */
-.modal-cols-wrap.content-with-comments { grid-template-columns: 1fr 290px; }
 .modal-col-props { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .modal-col-main { display: flex; flex-direction: column; gap: 14px; min-width: 0; }
 .modal-col-comments { min-width: 0; min-height: 0; height: 100%; }
 @media (max-width: 1000px) {
   .modal-cols-wrap.with-comments { grid-template-columns: 200px 1fr; }
   .modal-cols-wrap.with-comments .modal-col-comments { grid-column: 1 / -1; height: auto; }
-  .modal-cols-wrap.content-with-comments { grid-template-columns: 1fr; }
-  .modal-cols-wrap.content-with-comments .modal-col-comments { height: auto; }
 }
 @media (max-width: 860px) {
   .modal-cols-wrap, .modal-cols-wrap.with-comments { grid-template-columns: 1fr; }
   .modal-col-comments { height: auto; }
 }
+
+/* abas Plano/Mídia/Publicação do modal de Conteúdo — mesmo visual das abas
+   do Admin (.admin-tabs/.admin-tab), só que dentro da coluna principal do
+   modal em vez da página inteira */
+.content-phase-tabs { display: flex; gap: 6px; margin-bottom: 4px; border-bottom: 1px solid var(--border); }
+.content-phase-tab { background: none; border: none; padding: 8px 4px; margin-right: 16px; font-size: 13px; font-weight: 600; color: var(--text-secondary); cursor: pointer; border-bottom: 2px solid transparent; transition: color .1s ease, border-color .1s ease; }
+.content-phase-tab:hover { color: var(--text-primary); }
+.content-phase-tab.active { color: var(--accent-ink); border-bottom-color: var(--accent); }
 
 /* ---------- Comentários (conversa no card) ---------- */
 .comments-section {
