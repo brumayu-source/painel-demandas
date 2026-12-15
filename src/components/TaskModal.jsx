@@ -345,16 +345,6 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
                   </div>
                 </div>
                 <div className="field">
-                  <label>Status</label>
-                  <div className="seg-group">
-                    {STAGES.map((s) => (
-                      <SegButton key={s.id} active={stage === s.id} disabled={readOnly} onClick={() => setStage(s.id)}>
-                        {s.label}
-                      </SegButton>
-                    ))}
-                  </div>
-                </div>
-                <div className="field">
                   <label>Prioridade</label>
                   <div className="seg-group">
                     {[['baixa', 'Baixa'], ['normal', 'Normal'], ['alta', 'Alta']].map(([id, label]) => (
@@ -372,6 +362,16 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
 
               {/* direita: o que precisa ser digitado */}
               <div className="modal-col-main">
+                <div className="field">
+                  <label>Status</label>
+                  <div className="seg-group">
+                    {STAGES.map((s) => (
+                      <SegButton key={s.id} active={stage === s.id} disabled={readOnly} onClick={() => setStage(s.id)}>
+                        {s.label}
+                      </SegButton>
+                    ))}
+                  </div>
+                </div>
                 <div className="field">
                   <label htmlFor="f-desc">Descrição</label>
                   <textarea id="f-desc" value={description} disabled={readOnly} style={{ minHeight: 110 }}
