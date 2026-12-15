@@ -53,26 +53,35 @@ function renderMessage(message, profiles) {
 // highlightCommentId: quando o card foi aberto a partir de "Menções", já
 // rola e destaca o comentário específico que te citou, em vez de deixar
 // você procurar na conversa inteira.
-export default function TaskComments({ taskId, highlightCommentId }) {
+// queuedMode (onQueueAdd presente): a demanda/conteúdo ainda não existe no
+// banco, então não tem onde postar comentário de verdade ainda. A composição
+// (incluindo o autocomplete de @menção) funciona igual, mas "Enviar" só
+// guarda o comentário numa fila local (dona é a tela que criou, via
+// queuedComments/onQueueAdd/onQueueRemove) — ela mesma envia tudo de uma vez
+// assim que a criação é salva com sucesso.
+export default function TaskComments({ taskId, highlightCommentId, queuedComments, onQueueAdd, onQueueRemove }) {
   const { listComments, addComment, deleteComment, assignableProfiles } = useData();
   const { user } = useAuth();
   const toast = useToast();
+  const queuedMode = typeof onQueueAdd === 'function';
   const [comments, setComments] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!queuedMode);
   const [text, setText] = useState('');
   const [posting, setPosting] = useState(false);
   const [mentionQuery, setMentionQuery] = useState(null);
   const [highlightActive, setHighlightActive] = useState(Boolean(highlightCommentId));
   const textareaRef = useRef(null);
   const commentRefs = useRef({});
+  const displayList = queuedMode ? (queuedComments || []) : comments;
 
   useEffect(() => {
+    if (queuedMode) return;
     let cancelled = false;
     setLoading(true);
     listComments(taskId).then(({ data }) => { if (!cancelled) { setComments(data); setLoading(false); } });
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [taskId]);
+  }, [taskId, queuedMode]);
 
   useEffect(() => {
     if (!highlightCommentId || loading) return;
@@ -110,6 +119,12 @@ export default function TaskComments({ taskId, highlightCommentId }) {
     const msg = text.trim();
     if (!msg) return;
     const mentions = parseMentionIds(msg, assignableProfiles);
+    if (queuedMode) {
+      onQueueAdd(msg, mentions);
+      setText('');
+      setMentionQuery(null);
+      return;
+    }
     setPosting(true);
     const { data, error } = await addComment(taskId, msg, mentions);
     setPosting(false);
@@ -120,6 +135,7 @@ export default function TaskComments({ taskId, highlightCommentId }) {
   }
 
   async function handleDelete(id) {
+    if (queuedMode) { onQueueRemove(id); return; }
     setComments((prev) => prev.filter((c) => c.id !== id));
     const { error } = await deleteComment(id);
     if (error) toast('Não foi possível apagar o comentário: ' + error.message);
@@ -135,9 +151,15 @@ export default function TaskComments({ taskId, highlightCommentId }) {
       <label>Comentários</label>
       <div className="comment-list">
         {loading && <div className="empty-mini">Carregando…</div>}
-        {!loading && comments.length === 0 && <div className="empty-mini">Nenhum comentário ainda — comece a conversa.</div>}
-        {!loading && comments.map((c) => {
+        {!loading && displayList.length === 0 && (
+          <div className="empty-mini">
+            {queuedMode ? 'Nada ainda — o que você escrever aqui é enviado assim que salvar.' : 'Nenhum comentário ainda — comece a conversa.'}
+          </div>
+        )}
+        {!loading && displayList.map((c) => {
           const authorProfile = assignableProfiles.find((p) => p.id === c.author_id);
+          const avatarUrl = c.author_avatar_url ?? authorProfile?.avatar_url;
+          const authorName = c.author_name || authorProfile?.name || 'Alguém';
           const highlighted = highlightActive && c.id === highlightCommentId;
           return (
             <div
@@ -145,18 +167,22 @@ export default function TaskComments({ taskId, highlightCommentId }) {
               key={c.id}
               ref={(el) => { commentRefs.current[c.id] = el; }}
             >
-              {authorProfile?.avatar_url ? (
-                <img className="avatar avatar-img" style={{ width: 24, height: 24 }} src={authorProfile.avatar_url} alt="" />
+              {avatarUrl ? (
+                <img className="avatar avatar-img" style={{ width: 24, height: 24 }} src={avatarUrl} alt="" />
               ) : (
                 <span className="avatar" style={{ width: 24, height: 24, fontSize: 10.5, background: personColorVar(c.author_id), color: '#fff' }}>
-                  {initials(c.author_name || '?')}
+                  {initials(authorName)}
                 </span>
               )}
               <div className="comment-body">
                 <div className="comment-head">
-                  <span className="comment-author">{c.author_name || 'Alguém'}</span>
-                  <span className="comment-time">{fmtCommentTime(c.created_at)}</span>
-                  {c.author_id === user?.id && (
+                  <span className="comment-author">{authorName}</span>
+                  {c.pending ? (
+                    <span className="comment-pending-badge">Pendente</span>
+                  ) : (
+                    <span className="comment-time">{fmtCommentTime(c.created_at)}</span>
+                  )}
+                  {(c.pending || c.author_id === user?.id) && (
                     <button type="button" className="comment-delete" onClick={() => handleDelete(c.id)} aria-label="Apagar comentário">&times;</button>
                   )}
                 </div>
@@ -200,7 +226,7 @@ export default function TaskComments({ taskId, highlightCommentId }) {
           )}
         </div>
         <button type="button" className="btn btn-primary" onClick={submit} disabled={!text.trim() || posting}>
-          {posting ? 'Enviando…' : 'Enviar'}
+          {queuedMode ? 'Adicionar' : (posting ? 'Enviando…' : 'Enviar')}
         </button>
       </div>
     </div>
