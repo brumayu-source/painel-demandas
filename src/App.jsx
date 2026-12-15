@@ -7,11 +7,16 @@ import { MessagesProvider } from './context/MessagesContext.jsx';
 import { MentionsProvider } from './context/MentionsContext.jsx';
 import { supabaseConfigured } from './lib/supabase.js';
 import Login from './pages/Login.jsx';
+import ResetPassword from './pages/ResetPassword.jsx';
 import AppShell from './components/AppShell.jsx';
 import FiscalShell from './components/FiscalShell.jsx';
 
 function Gate() {
-  const { session, profile } = useAuth();
+  const { session, profile, passwordRecovery } = useAuth();
+
+  // veio de um link de "esqueci minha senha" — mostra a tela de nova senha
+  // antes de qualquer outra coisa, mesmo que isso já tenha criado uma sessão.
+  if (passwordRecovery) return <ResetPassword />;
 
   if (session === undefined) return <div className="centered-msg">Carregando…</div>;
   if (session === null) return <Login />;
