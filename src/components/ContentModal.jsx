@@ -428,18 +428,6 @@ export default function ContentModal({ task, onClose }) {
                   </div>
                 )}
               </div>
-              {!readOnly && (
-                <div className="field">
-                  <label>Status</label>
-                  <div className="seg-group">
-                    {CONTENT_STAGES.map((s) => (
-                      <SegButton key={s.id} active={stage === s.id} onClick={() => setStage(s.id)}>
-                        {s.label}
-                      </SegButton>
-                    ))}
-                  </div>
-                </div>
-              )}
               <div className="field">
                 <label>Prioridade</label>
                 {readOnly ? (
@@ -468,6 +456,18 @@ export default function ContentModal({ task, onClose }) {
 
             {/* direita: Plano / Mídia / Publicação */}
             <div className="modal-col-main">
+              {!readOnly && (
+                <div className="field">
+                  <label>Status</label>
+                  <div className="seg-group">
+                    {CONTENT_STAGES.map((s) => (
+                      <SegButton key={s.id} active={stage === s.id} onClick={() => setStage(s.id)}>
+                        {s.label}
+                      </SegButton>
+                    ))}
+                  </div>
+                </div>
+              )}
               <div className="content-phase-tabs">
                 {CONTENT_PHASES.map((p) => (
                   <button
