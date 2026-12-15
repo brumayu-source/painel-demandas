@@ -1,12 +1,17 @@
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
 import { supabase } from '../lib/supabase.js';
 
-const AuthContext = createContext(null);
+export const AuthContext = createContext(null);
 
 export function AuthProvider({ children }) {
   const [session, setSession] = useState(undefined); // undefined = ainda não sabemos, null = deslogado
   const [profile, setProfile] = useState(null);
   const [profileLoading, setProfileLoading] = useState(false);
+  // true quando o usuário chegou aqui por um link de "esqueci minha senha" —
+  // nesse caso o Supabase já cria uma sessão temporária, mas precisamos
+  // mostrar a tela de "defina uma nova senha" em vez de deixar passar direto
+  // pro app.
+  const [passwordRecovery, setPasswordRecovery] = useState(false);
 
   const loadProfile = useCallback(async (userId) => {
     if (!userId) { setProfile(null); return; }
@@ -28,7 +33,8 @@ export function AuthProvider({ children }) {
       setSession(data.session ?? null);
       if (data.session?.user?.id) loadProfile(data.session.user.id);
     });
-    const { data: sub } = supabase.auth.onAuthStateChange((_event, s) => {
+    const { data: sub } = supabase.auth.onAuthStateChange((event, s) => {
+      if (event === 'PASSWORD_RECOVERY') setPasswordRecovery(true);
       setSession(s ?? null);
       if (s?.user?.id) loadProfile(s.user.id);
       else setProfile(null);
@@ -45,11 +51,37 @@ export function AuthProvider({ children }) {
     await supabase.auth.signOut();
   }, []);
 
+  // dispara o e-mail de "esqueci minha senha" do próprio Supabase — qualquer
+  // pessoa pode chamar isso sem estar logada, é o mesmo fluxo público de
+  // qualquer "forgot password".
+  const sendPasswordReset = useCallback(async (email) => {
+    const { error } = await supabase.auth.resetPasswordForEmail(email, {
+      redirectTo: window.location.origin,
+    });
+    return { error };
+  }, []);
+
+  // chamado na tela de "defina uma nova senha", já dentro da sessão
+  // temporária criada pelo link de recuperação.
+  const updatePassword = useCallback(async (newPassword) => {
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (!error) setPasswordRecovery(false);
+    return { error };
+  }, []);
+
+  // "cancelar" na tela de recuperação: derruba a sessão temporária e volta
+  // pro login normal.
+  const cancelPasswordRecovery = useCallback(async () => {
+    setPasswordRecovery(false);
+    await supabase.auth.signOut();
+  }, []);
+
   const value = {
     session,
     user: session?.user ?? null,
     profile,
     profileLoading,
+    passwordRecovery,
     role: profile?.role ?? null,
     isAdmin: profile?.role === 'admin',
     isEditor: profile?.role === 'editor',
@@ -57,6 +89,9 @@ export function AuthProvider({ children }) {
     canWrite: profile?.role === 'admin' || profile?.role === 'editor',
     signInWithPassword,
     signOut,
+    sendPasswordReset,
+    updatePassword,
+    cancelPasswordRecovery,
     reloadProfile: () => session?.user?.id && loadProfile(session.user.id),
   };
 
