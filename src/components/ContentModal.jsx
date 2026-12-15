@@ -24,11 +24,11 @@ const APPROVAL_GATE_LABELS = {
 export default function ContentModal({ task, onClose }) {
   const {
     clients, assignableProfiles, selectedClientId, categories, platforms, editorialTags,
-    createTask, updateTask, deleteTask, canWrite,
+    createTask, updateTask, deleteTask, canWrite, addComment,
     listAttachments, uploadAttachment, deleteAttachment, getAttachmentUrl,
     listFeedback, submitContentReview,
   } = useData();
-  const { user } = useAuth();
+  const { user, profile } = useAuth();
   const toast = useToast();
   const editing = Boolean(task?.id);
   const readOnly = !canWrite;
@@ -67,6 +67,22 @@ export default function ContentModal({ task, onClose }) {
   const [platformIds, setPlatformIds] = useState(draft?.platformIds ?? task?.platform_ids ?? []);
   const [publishedAt, setPublishedAt] = useState(draft?.publishedAt ?? task?.published_at ?? '');
   const [saving, setSaving] = useState(false);
+
+  // comentários escritos antes de o conteúdo existir de fato (ver TaskComments
+  // "queuedMode") — ficam na fila e só são enviados de verdade quando a
+  // criação é salva com sucesso, pra dar pra já @mencionar alguém aqui
+  const [queuedComments, setQueuedComments] = useState(() => (!editing ? (draft?.comments ?? []) : []));
+
+  function queueAddComment(message, mentions) {
+    setQueuedComments((prev) => [...prev, {
+      id: crypto.randomUUID(), message, mentions,
+      author_id: user?.id, author_name: profile?.name || 'Você', author_avatar_url: profile?.avatar_url || null,
+      created_at: new Date().toISOString(), pending: true,
+    }]);
+  }
+  function queueRemoveComment(id) {
+    setQueuedComments((prev) => prev.filter((c) => c.id !== id));
+  }
 
   // qual das 3 abas (Plano/Mídia/Publicação) está aberta — abre direto na
   // fase correspondente ao estágio atual do conteúdo
@@ -121,11 +137,11 @@ export default function ContentModal({ task, onClose }) {
     const t = setTimeout(() => {
       saveDraft(draftKey, {
         title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, stage, priority,
-        contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt,
+        contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt, comments: queuedComments,
       });
     }, 400);
     return () => clearTimeout(t);
-  }, [readOnly, draftKey, title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, stage, priority, contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt]);
+  }, [readOnly, draftKey, title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, stage, priority, contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt, queuedComments]);
 
   // salva o rascunho do comentário de ajuste (viewer) localmente a cada mudança
   useEffect(() => {
@@ -142,6 +158,13 @@ export default function ContentModal({ task, onClose }) {
     clearDraft(feedbackDraftKey);
     onClose();
   }
+
+  useEffect(() => {
+    function onKey(e) { if (e.key === 'Escape') handleClose(); }
+    document.addEventListener('keydown', onKey);
+    return () => document.removeEventListener('keydown', onKey);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   function handleFilesSelected(e) {
     const files = Array.from(e.target.files || []);
@@ -212,16 +235,23 @@ export default function ContentModal({ task, onClose }) {
       toast('Não foi possível salvar: ' + result.error.message);
       return;
     }
-    if (!editing && pendingFiles.length) {
+    if (!editing) {
       const newTaskId = result.data?.id;
       const newClientId = allMode ? clientId : selectedClientId;
       if (newTaskId) {
-        let failCount = 0;
-        for (const f of pendingFiles) {
-          const { error: upErr } = await uploadAttachment(newClientId, newTaskId, f);
-          if (upErr) failCount++;
+        if (queuedComments.length) {
+          for (const c of queuedComments) {
+            await addComment(newTaskId, c.message, c.mentions);
+          }
         }
-        if (failCount) toast(`Conteúdo criado, mas ${failCount} arquivo${failCount > 1 ? 's' : ''} não subiu${failCount > 1 ? 'ram' : ''}.`);
+        if (pendingFiles.length) {
+          let failCount = 0;
+          for (const f of pendingFiles) {
+            const { error: upErr } = await uploadAttachment(newClientId, newTaskId, f);
+            if (upErr) failCount++;
+          }
+          if (failCount) toast(`Conteúdo criado, mas ${failCount} arquivo${failCount > 1 ? 's' : ''} não subiu${failCount > 1 ? 'ram' : ''}.`);
+        }
       }
     }
     setSaving(false);
@@ -274,18 +304,20 @@ export default function ContentModal({ task, onClose }) {
   const approvalGateLabel = APPROVAL_GATE_LABELS[stage];
 
   return (
-    <div className="modal-backdrop" onMouseDown={(e) => { if (e.target === e.currentTarget) handleClose(); }}>
-      <div className={`modal${editing ? ' wide' : ''}`}>
-        <div className="modal-head">
+    <div className="editor-panel">
+      <div className="editor-panel-head">
+        <button className="editor-back" onClick={handleClose} aria-label="Voltar"><IconChevronLeft /></button>
+        <div className="editor-panel-head-titlewrap">
           <h2>{editing ? (readOnly ? 'Conteúdo' : 'Editar conteúdo') : 'Novo conteúdo'}</h2>
-          <button className="modal-close" onClick={handleClose} aria-label="Fechar">&times;</button>
-        </div>
-        <div className="modal-body">
           {editing && !task.archived && (
             <span className="content-status-pill" style={{ background: contentStatusColorVar(stage) }}>
               {contentStatusLabel(stage)}
             </span>
           )}
+        </div>
+      </div>
+      <div className="editor-panel-body">
+        <div className="editor-panel-body-inner">
           {task?.archived && (
             <div className="callout-solicitacao" style={{ background: 'var(--surface-2)' }}>
               <strong style={{ color: 'var(--text-muted)' }}>Arquivado</strong>
@@ -293,7 +325,7 @@ export default function ContentModal({ task, onClose }) {
             </div>
           )}
 
-          <div className={`modal-cols-wrap${editing ? ' with-comments' : ''}`}>
+          <div className="modal-cols-wrap with-comments">
             {/* esquerda: campos técnicos, sempre visíveis independente da aba */}
             <div className="modal-col-props">
               {editing && allMode && clientName && (
@@ -701,32 +733,35 @@ export default function ContentModal({ task, onClose }) {
             </div>
 
             {/* conversa do conteúdo — mesmo componente de @menção e autoria que já
-                existe nas Demandas */}
-            {editing && (
-              <div className="modal-col-comments">
+                existe nas Demandas. Ao criar, o que for escrito fica numa fila
+                e só é enviado de verdade quando salvar (ver TaskComments). */}
+            <div className="modal-col-comments">
+              {editing ? (
                 <TaskComments taskId={task.id} />
-              </div>
-            )}
-          </div>
-
-          <div className="modal-actions">
-            {editing && !readOnly ? (
-              <button className="btn btn-danger" onClick={handleDelete}>Excluir</button>
-            ) : <span />}
-            <div style={{ display: 'flex', gap: 8 }}>
-              {editing && !readOnly && (stage === 'publicado' || task.archived) && (
-                <button className="btn btn-ghost" onClick={handleArchiveToggle}>
-                  {task.archived ? 'Desarquivar' : 'Arquivar'}
-                </button>
-              )}
-              <button className="btn btn-ghost" onClick={handleClose}>{readOnly ? 'Fechar' : 'Cancelar'}</button>
-              {!readOnly && (
-                <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
-                  {editing ? 'Salvar' : 'Criar conteúdo'}
-                </button>
+              ) : (
+                <TaskComments taskId={null} queuedComments={queuedComments} onQueueAdd={queueAddComment} onQueueRemove={queueRemoveComment} />
               )}
             </div>
           </div>
+        </div>
+      </div>
+
+      <div className="editor-panel-footer">
+        {editing && !readOnly ? (
+          <button className="btn btn-danger" onClick={handleDelete}>Excluir</button>
+        ) : <span />}
+        <div style={{ display: 'flex', gap: 8 }}>
+          {editing && !readOnly && (stage === 'publicado' || task.archived) && (
+            <button className="btn btn-ghost" onClick={handleArchiveToggle}>
+              {task.archived ? 'Desarquivar' : 'Arquivar'}
+            </button>
+          )}
+          <button className="btn btn-ghost" onClick={handleClose}>{readOnly ? 'Fechar' : 'Cancelar'}</button>
+          {!readOnly && (
+            <button className="btn btn-primary" onClick={handleSave} disabled={saving}>
+              {editing ? 'Salvar' : 'Criar conteúdo'}
+            </button>
+          )}
         </div>
       </div>
     </div>
