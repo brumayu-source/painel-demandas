@@ -246,9 +246,18 @@ export default function ConteudoView({
 }
 
 function CalItem({ task, thumb, onClick }) {
+  const { editorialTags } = useData();
+  // calendário é compacto demais (caixinha de 18px) pra mostrar formato e
+  // linha editorial como etiquetas visíveis — então eles entram no tooltip
+  // (hover), que já existia só com título e estágio
+  const tagNames = task.editorial_tag_ids?.length
+    ? editorialTags.filter((t) => task.editorial_tag_ids.includes(t.id)).map((t) => t.name).join(', ')
+    : '';
+  const titleParts = [task.title, contentFormatLabel(task.content_format), contentStatusLabel(task.stage)];
+  if (tagNames) titleParts.push(tagNames);
   return (
     <button type="button" className="cal-item" style={{ borderLeftColor: contentStatusColorVar(task.stage) }}
-      onClick={onClick} title={`${task.title} · ${contentStatusLabel(task.stage)}`}>
+      onClick={onClick} title={titleParts.join(' · ')}>
       {task.content_format === 'video' ? (
         <span className="cal-item-icon"><IconPlay /></span>
       ) : thumb.url ? (
@@ -263,9 +272,12 @@ function CalItem({ task, thumb, onClick }) {
 }
 
 function ContentCard({ task, thumbUrl, imgCount, client, assignee, onClick }) {
-  const { platforms } = useData();
+  const { platforms, editorialTags } = useData();
   const taskPlatforms = task.platform_ids?.length
     ? platforms.filter((p) => task.platform_ids.includes(p.id))
+    : [];
+  const taskEditorialTags = task.editorial_tag_ids?.length
+    ? editorialTags.filter((t) => task.editorial_tag_ids.includes(t.id))
     : [];
   return (
     <button className="content-card" onClick={onClick}>
@@ -286,6 +298,7 @@ function ContentCard({ task, thumbUrl, imgCount, client, assignee, onClick }) {
         <div className="content-card-title">{task.title}</div>
         <div className="content-card-meta">
           <span className="content-format-tag">{contentFormatLabel(task.content_format)}</span>
+          {taskEditorialTags.map((t) => <span className="content-format-tag" key={t.id}>{t.name}</span>)}
           {taskPlatforms.map((p) => <span className="content-format-tag" key={p.id}>{p.name}</span>)}
           {client && <span className="tname-sub">{client.name}</span>}
           {task.due_date && <span className="due-pill mono">{relDays(task.due_date)}</span>}
