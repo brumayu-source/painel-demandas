@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { STAGES, stageLabel, stageColorVar, fmtDateLong, fmtBytes, MAX_ATTACHMENT_BYTES, personColorVar, categoryColorVar } from '../lib/format.js';
+import { linkify } from '../lib/linkify.jsx';
 import { useData } from '../context/DataContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
@@ -289,7 +290,7 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
               <div className="callout-solicitacao">
                 <strong>Pedido do cliente</strong>
                 {task.requester_name && <p><strong>Solicitante:</strong> {task.requester_name}</p>}
-                {task.purpose && <p><strong>Propósito:</strong> {task.purpose}</p>}
+                {task.purpose && <p><strong>Propósito:</strong> {linkify(task.purpose)}</p>}
                 {task.requested_due_date && <p><strong>Prazo sugerido:</strong> {fmtDateLong(task.requested_due_date)}</p>}
                 <p className="hint">Preencha responsável, prioridade e prazo abaixo e mude o status pra "A Fazer" pra aprovar.</p>
               </div>
