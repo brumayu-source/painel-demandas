@@ -3,6 +3,7 @@ import { useData } from '../context/DataContext.jsx';
 import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { personColorVar, initials, fmtDateLong } from '../lib/format.js';
+import { linkify } from '../lib/linkify.jsx';
 
 function fmtCommentTime(iso) {
   const d = new Date(iso);
@@ -38,12 +39,12 @@ function parseMentionIds(text, profiles) {
 // destaca "@Nome" dentro do texto do comentário, pra quem foi mencionado
 // bater o olho rápido
 function renderMessage(message, profiles) {
-  if (!profiles.length) return message;
+  if (!profiles.length) return linkify(message);
   const names = [...profiles.map((p) => p.name)].sort((a, b) => b.length - a.length);
-  if (!names.length) return message;
+  if (!names.length) return linkify(message);
   const re = new RegExp('(@(?:' + names.map(escapeRe).join('|') + ')(?=\\s|$))', 'g');
   const tagSet = new Set(names.map((n) => '@' + n));
-  return message.split(re).map((part, i) => (tagSet.has(part) ? <span className="mention-tag" key={i}>{part}</span> : <span key={i}>{part}</span>));
+  return message.split(re).map((part, i) => (tagSet.has(part) ? <span className="mention-tag" key={i}>{part}</span> : <span key={i}>{linkify(part)}</span>));
 }
 
 // Conversa no card — comentários de qualquer pessoa com acesso à demanda
