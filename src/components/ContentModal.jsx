@@ -401,17 +401,6 @@ export default function ContentModal({ task, onClose }) {
                   )}
                 </div>
               )}
-              {(purpose || !readOnly) && (
-                <div className="field">
-                  <label htmlFor="f-purpose">Intenção</label>
-                  {readOnly ? (
-                    <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{purpose || 'Não informada'}</div>
-                  ) : (
-                    <input id="f-purpose" type="text" value={purpose}
-                      placeholder="Ex.: educar, vender, engajar…" onChange={(e) => setPurpose(e.target.value)} />
-                  )}
-                </div>
-              )}
               <div className="field">
                 <label htmlFor="f-assignee">Responsável</label>
                 {readOnly ? (
