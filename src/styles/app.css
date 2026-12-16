@@ -506,6 +506,8 @@ table.list-table tbody tr:last-child td { border-bottom: none; }
 .comment-delete:hover { color: var(--critical); }
 .comment-text { font-size: 13px; color: var(--text-primary); white-space: pre-wrap; word-break: break-word; line-height: 1.45; }
 .mention-tag { color: var(--accent); font-weight: 650; background: var(--accent-tint); border-radius: 4px; padding: 0 2px; }
+.linkified-link { color: var(--accent); text-decoration: underline; word-break: break-all; }
+.linkified-link:hover { color: var(--accent-hover); }
 .comment-compose { display: flex; gap: 8px; align-items: flex-end; flex: 0 0 auto; }
 .comment-compose textarea {
   flex: 1 1 auto; min-height: 40px; max-height: 120px; resize: vertical;
