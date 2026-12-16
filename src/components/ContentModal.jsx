@@ -9,6 +9,7 @@ import { useAuth } from '../context/AuthContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { IconChevronLeft, IconChevronRight } from './icons.jsx';
 import { loadDraft, saveDraft, clearDraft } from '../lib/draft.js';
+import { linkify } from '../lib/linkify.jsx';
 import TaskComments from './TaskComments.jsx';
 
 // rótulos específicos do estágio pra bloco de aprovação da fase de Mídia —
@@ -499,7 +500,7 @@ export default function ContentModal({ task, onClose }) {
                     description && (
                       <div className="field">
                         <label>Notas internas</label>
-                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{description}</div>
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{linkify(description)}</div>
                       </div>
                     )
                   ) : (
@@ -599,7 +600,7 @@ export default function ContentModal({ task, onClose }) {
                             {artCopySlides.map((s, i) => (
                               <div key={i}>
                                 <div style={{ fontSize: 11.5, color: 'var(--text-muted)', fontWeight: 600, marginBottom: 2 }}>Tela {i + 1}</div>
-                                <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{s?.trim() || '—'}</div>
+                                <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{s?.trim() ? linkify(s.trim()) : '—'}</div>
                               </div>
                             ))}
                           </div>
@@ -630,7 +631,7 @@ export default function ContentModal({ task, onClose }) {
                     artCopy && (
                       <div className="field">
                         <label>Copy da arte</label>
-                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{artCopy}</div>
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{linkify(artCopy)}</div>
                       </div>
                     )
                   ) : (
@@ -695,7 +696,7 @@ export default function ContentModal({ task, onClose }) {
                     caption && (
                       <div className="field">
                         <label>Legenda</label>
-                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{caption}</div>
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{linkify(caption)}</div>
                       </div>
                     )
                   ) : (
