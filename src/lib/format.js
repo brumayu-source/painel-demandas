@@ -157,7 +157,7 @@ export function contentFormatLabel(id) {
 // (STAGES, acima) — Demandas continuam usando o de sempre, sem relação com
 // este aqui.
 export const CONTENT_STAGES = [
-  { id: 'planejamento', label: 'Planejamento', phase: 'plano', colorVar: 'var(--border-strong)' },
+  { id: 'planejamento', label: 'Planejamento', phase: 'midia', colorVar: 'var(--border-strong)' },
   { id: 'copy', label: 'Escrevendo copy', phase: 'midia', colorVar: 'var(--accent)' },
   { id: 'aprovacao_copy', label: 'Aguardando aprovação (copy)', phase: 'midia', colorVar: 'var(--warning)' },
   { id: 'design', label: 'Em design', phase: 'midia', colorVar: 'var(--accent)' },
@@ -167,15 +167,14 @@ export const CONTENT_STAGES = [
 ];
 
 export const CONTENT_PHASES = [
-  { id: 'plano', label: 'Plano' },
-  { id: 'midia', label: 'Mídia' },
+  { id: 'midia', label: 'Design' },
   { id: 'publicacao', label: 'Publicação' },
 ];
 
 // a qual fase (Plano/Mídia/Publicação) um estágio de conteúdo pertence — usada
 // pra abrir a aba certa do ContentModal conforme o estágio atual
 export function contentPhaseOf(stage) {
-  return CONTENT_STAGES.find((s) => s.id === stage)?.phase || 'plano';
+  return CONTENT_STAGES.find((s) => s.id === stage)?.phase || 'midia';
 }
 
 // status de aprovação de um conteúdo — cor e rótulo específicos pro
