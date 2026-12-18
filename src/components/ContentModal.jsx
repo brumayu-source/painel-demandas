@@ -85,7 +85,7 @@ export default function ContentModal({ task, onClose }) {
     setQueuedComments((prev) => prev.filter((c) => c.id !== id));
   }
 
-  // qual das 3 abas (Plano/Mídia/Publicação) está aberta — abre direto na
+  // qual das 2 abas (Design/Publicação) está aberta — abre direto na
   // fase correspondente ao estágio atual do conteúdo
   const [activeTab, setActiveTab] = useState(() => contentPhaseOf(stage));
 
@@ -326,6 +326,11 @@ export default function ContentModal({ task, onClose }) {
             </div>
           )}
 
+          <div className="field field-title">
+            <input id="f-title" type="text" value={title} disabled={readOnly}
+              placeholder="Ex.: Reel de bastidores — outubro" onChange={(e) => setTitle(e.target.value)} autoFocus={!editing} />
+          </div>
+
           <div className="modal-cols-wrap with-comments">
             {/* esquerda: campos técnicos, sempre visíveis independente da aba */}
             <div className="modal-col-props">
@@ -470,37 +475,6 @@ export default function ContentModal({ task, onClose }) {
                   </button>
                 ))}
               </div>
-
-              {activeTab === 'plano' && (
-                <>
-                  {readOnly ? (
-                    <div className="field">
-                      <label>Título</label>
-                      <div style={{ fontSize: 14.5, color: 'var(--text-primary)', fontWeight: 600 }}>{title}</div>
-                    </div>
-                  ) : (
-                    <div className="field">
-                      <label htmlFor="f-title">Título</label>
-                      <input id="f-title" type="text" value={title}
-                        placeholder="Ex.: Reel de bastidores — outubro" onChange={(e) => setTitle(e.target.value)} />
-                    </div>
-                  )}
-                  {readOnly ? (
-                    description && (
-                      <div className="field">
-                        <label>Notas internas</label>
-                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{linkify(description)}</div>
-                      </div>
-                    )
-                  ) : (
-                    <div className="field">
-                      <label htmlFor="f-desc">Notas internas</label>
-                      <textarea id="f-desc" value={description}
-                        placeholder="Contexto, links, observações…" onChange={(e) => setDescription(e.target.value)} />
-                    </div>
-                  )}
-                </>
-              )}
 
               {activeTab === 'midia' && (
                 <>
@@ -691,8 +665,23 @@ export default function ContentModal({ task, onClose }) {
                   ) : (
                     <div className="field">
                       <label htmlFor="f-caption">Legenda</label>
-                      <textarea id="f-caption" value={caption}
+                      <textarea id="f-caption" value={caption} style={{ minHeight: 160 }}
                         placeholder="Legenda do post…" onChange={(e) => setCaption(e.target.value)} />
+                    </div>
+                  )}
+
+                  {readOnly ? (
+                    description && (
+                      <div className="field">
+                        <label>Notas internas</label>
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{linkify(description)}</div>
+                      </div>
+                    )
+                  ) : (
+                    <div className="field">
+                      <label htmlFor="f-desc">Notas internas</label>
+                      <textarea id="f-desc" value={description}
+                        placeholder="Contexto, links, observações…" onChange={(e) => setDescription(e.target.value)} />
                     </div>
                   )}
 
