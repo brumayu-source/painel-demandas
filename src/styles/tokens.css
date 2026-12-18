@@ -27,6 +27,10 @@
   --serious: #c1552f;
   --critical: #d03b3b;
   --critical-bg: #fbe6e5;
+  /* par de cores só pra tag de plataforma no card de conteúdo — azul,
+     distinto do rosa de acento (linha editorial) e do cinza neutro (formato) */
+  --platform-tint: #e3eefb;
+  --platform-ink: #1d5aa3;
   /* roxo de identidade só pro tile "Progresso geral" — não é alerta,
      é só a cor própria desse número, igual os tiles do concept v1 */
   --tile-plum: #6b3fa0;
@@ -111,6 +115,8 @@
     --serious: #ec835a;
     --critical: #e66767;
     --critical-bg: #2c1616;
+    --platform-tint: #15263a;
+    --platform-ink: #7fb3ee;
     --tile-plum: #c49ee8;
     --team-1: #3987e5;
     --team-2: #d95926;
@@ -164,6 +170,8 @@
   --serious: #ec835a;
   --critical: #e66767;
   --critical-bg: #2c1616;
+  --platform-tint: #15263a;
+  --platform-ink: #7fb3ee;
   --tile-plum: #c49ee8;
   --team-1: #3987e5;
   --team-2: #d95926;
