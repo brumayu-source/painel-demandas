@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useData } from '../context/DataContext.jsx';
 import {
-  contentFormatLabel, contentStatusLabel, contentStatusColorVar, CONTENT_STAGES, personColorVar, initials, relDays,
+  contentFormatLabel, contentStatusLabel, contentStatusColorVar, CONTENT_STAGES, personColorVar, initials, fmtDateShort,
   MONTHS_LONG, WEEKDAYS_SHORT, buildCalendarWeeks,
 } from '../lib/format.js';
 import { IconPlay, IconContent, IconChevronLeft, IconChevronRight } from '../components/icons.jsx';
@@ -145,7 +145,7 @@ export default function ConteudoView({
         {canWrite && <button className="btn btn-primary" onClick={() => setOpenTask(null)}>+ Novo conteúdo</button>}
       </div>
 
-      {/* legenda com os 7 estágios granulares do fluxo (Plano/Mídia/Publicação)
+      {/* legenda com os 7 estágios granulares do fluxo (Design/Publicação)
           — antes só cobria 3 estados genéricos de aprovação, que não davam
           mais conta do fluxo novo (copy/design como portões separados) */}
       <div className="content-legend">
@@ -289,19 +289,23 @@ function ContentCard({ task, thumbUrl, imgCount, client, assignee, onClick }) {
         ) : (
           <div className="content-thumb-placeholder"><IconContent /><span>Sem arte</span></div>
         )}
-        {task.content_format === 'carrossel' && imgCount > 1 && (
-          <span className="content-thumb-count">{imgCount} fotos</span>
-        )}
         <span className="content-stage-badge" style={{ background: contentStatusColorVar(task.stage) }}>{contentStatusLabel(task.stage)}</span>
+        {(client || (task.content_format === 'carrossel' && imgCount > 1)) && (
+          <div className="content-thumb-topright">
+            {task.content_format === 'carrossel' && imgCount > 1 && (
+              <span className="content-thumb-count">{imgCount} fotos</span>
+            )}
+            {client && <span className="content-client-badge">{client.name}</span>}
+          </div>
+        )}
       </div>
       <div className="content-card-body">
         <div className="content-card-title">{task.title}</div>
         <div className="content-card-meta">
           <span className="content-format-tag">{contentFormatLabel(task.content_format)}</span>
-          {taskEditorialTags.map((t) => <span className="content-format-tag" key={t.id}>{t.name}</span>)}
-          {taskPlatforms.map((p) => <span className="content-format-tag" key={p.id}>{p.name}</span>)}
-          {client && <span className="tname-sub">{client.name}</span>}
-          {task.due_date && <span className="due-pill mono">{relDays(task.due_date)}</span>}
+          {taskEditorialTags.map((t) => <span className="content-editorial-tag" key={t.id}>{t.name}</span>)}
+          {taskPlatforms.map((p) => <span className="content-platform-tag" key={p.id}>{p.name}</span>)}
+          {task.due_date && <span className="due-pill mono">{fmtDateShort(task.due_date)}</span>}
           {assignee && (
             assignee.avatar_url ? (
               <img className="avatar avatar-img" title={assignee.name} style={{ width: 18, height: 18 }} src={assignee.avatar_url} alt="" />
