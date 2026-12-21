@@ -171,7 +171,7 @@ export default function ConteudoView({
                   <div key={wi + '-' + cell.date} className={`cal-cell${cell.inMonth ? '' : ' out'}${cell.isToday ? ' today' : ''}`}>
                     <div className="cal-day-num">{cell.day}</div>
                     {items.map((t) => (
-                      <CalItem key={t.id} task={t} thumb={thumbFor(t)} onClick={() => setOpenTask(t)} />
+                      <CalItem key={t.id} task={t} assignee={assignableProfiles.find((p) => p.id === t.assignee_id)} onClick={() => setOpenTask(t)} />
                     ))}
                   </div>
                 );
@@ -245,28 +245,36 @@ export default function ConteudoView({
   );
 }
 
-function CalItem({ task, thumb, onClick }) {
-  const { editorialTags } = useData();
-  // calendário é compacto demais (caixinha de 18px) pra mostrar formato e
-  // linha editorial como etiquetas visíveis — então eles entram no tooltip
-  // (hover), que já existia só com título e estágio
-  const tagNames = task.editorial_tag_ids?.length
-    ? editorialTags.filter((t) => task.editorial_tag_ids.includes(t.id)).map((t) => t.name).join(', ')
-    : '';
-  const titleParts = [task.title, contentFormatLabel(task.content_format), contentStatusLabel(task.stage)];
-  if (tagNames) titleParts.push(tagNames);
+function CalItem({ task, assignee, onClick }) {
+  const { editorialTags, platforms } = useData();
+  // card do calendário no mesmo nível de detalhe do mensal de referência da
+  // Giulia: título + responsável sempre visíveis, e 3 fileiras separadas por
+  // tipo de etiqueta (plataforma / formato / linha editorial) — antes isso
+  // tudo só aparecia no tooltip (hover) de uma caixinha de 18px
+  const taskEditorialTags = task.editorial_tag_ids?.length
+    ? editorialTags.filter((t) => task.editorial_tag_ids.includes(t.id))
+    : [];
+  const taskPlatforms = task.platform_ids?.length
+    ? platforms.filter((p) => task.platform_ids.includes(p.id))
+    : [];
   return (
     <button type="button" className="cal-item" style={{ borderLeftColor: contentStatusColorVar(task.stage) }}
-      onClick={onClick} title={titleParts.join(' · ')}>
-      {task.content_format === 'video' ? (
-        <span className="cal-item-icon"><IconPlay /></span>
-      ) : thumb.url ? (
-        <img src={thumb.url} alt="" />
-      ) : (
-        <span className="cal-item-icon"><IconContent /></span>
-      )}
+      onClick={onClick} title={contentStatusLabel(task.stage)}>
       <span className="cal-item-title">{task.title}</span>
-      <span className="cal-item-dot" style={{ background: contentStatusColorVar(task.stage) }} />
+      {assignee && <span className="cal-item-assignee">{assignee.name}</span>}
+      {taskPlatforms.length > 0 && (
+        <span className="cal-item-tag-row">
+          {taskPlatforms.map((p) => <span className="content-platform-tag" key={p.id}>{p.name}</span>)}
+        </span>
+      )}
+      <span className="cal-item-tag-row">
+        <span className="content-format-tag">{contentFormatLabel(task.content_format)}</span>
+      </span>
+      {taskEditorialTags.length > 0 && (
+        <span className="cal-item-tag-row">
+          {taskEditorialTags.map((t) => <span className="content-editorial-tag" key={t.id}>{t.name}</span>)}
+        </span>
+      )}
     </button>
   );
 }
