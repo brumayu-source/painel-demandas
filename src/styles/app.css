@@ -1001,3 +1001,75 @@ table.list-table tbody tr:last-child td { border-bottom: none; }
 @media (max-width: 860px) {
   .chat-panel { right: 8px; left: 8px; width: auto; bottom: 8px; height: 60vh; }
 }
+
+/* ---------- Mesa de Design ---------- */
+/* junta Conteúdo (em design/aprovação) + Demandas do time Design num quadro
+   de 3 colunas só — pensado pra quem faz arte não precisar ficar pulando
+   entre o Quadro e o Conteúdo pra ver tudo que tem pra fazer */
+.design-view-sub { font-size: 12.5px; color: var(--text-muted); }
+.design-empty-banner {
+  background: var(--warning-bg); color: var(--warning); border-radius: var(--radius-sm);
+  padding: 10px 14px; font-size: 12.5px; margin-bottom: 14px; line-height: 1.5;
+}
+.design-board { display: grid; grid-template-columns: repeat(3, minmax(240px, 1fr)); gap: 14px; align-items: start; }
+@media (max-width: 860px) {
+  .design-board { grid-template-columns: 1fr; }
+}
+.design-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+.design-col-head {
+  display: flex; align-items: center; justify-content: space-between; font-size: 12.5px; font-weight: 700;
+  color: var(--text-secondary); padding: 0 2px;
+}
+.design-col-body { display: flex; flex-direction: column; gap: 8px; }
+
+.design-card {
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius-md);
+  overflow: hidden; transition: border-color .1s ease, box-shadow .1s ease;
+}
+.design-card:hover { border-color: var(--accent); box-shadow: var(--shadow); }
+.design-card-main {
+  display: flex; flex-direction: column; gap: 6px; width: 100%; text-align: left; font: inherit;
+  color: inherit; background: none; border: none; cursor: pointer; padding: 10px 12px;
+}
+.design-card-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; }
+.type-badge {
+  font-size: 10px; font-weight: 700; padding: 2px 8px; border-radius: 20px; text-transform: uppercase;
+  letter-spacing: .02em;
+}
+.type-badge.demanda { background: var(--select-tint); color: var(--select-ink); }
+.type-badge.conteudo { background: var(--platform-tint); color: var(--platform-ink); }
+.design-card-client {
+  font-size: 10.5px; color: var(--text-muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+}
+.design-card-title { font-weight: 650; font-size: 13px; line-height: 1.3; }
+.design-card-dates { display: flex; flex-wrap: wrap; gap: 5px; }
+.design-card-dates .chip {
+  font-size: 10.5px; font-weight: 600; padding: 2px 8px; border-radius: 20px; border: 1px solid transparent;
+}
+.design-card-dates .chip.design-date { background: var(--warning-bg); color: var(--warning); }
+.design-card-dates .chip.pub-date {
+  background: color-mix(in srgb, var(--good) 14%, transparent); color: var(--good);
+}
+.design-card-direcionamento {
+  font-size: 11.5px; color: var(--text-secondary); background: var(--surface-2); border-radius: 8px;
+  padding: 6px 8px; line-height: 1.4; white-space: pre-wrap;
+}
+.design-card-feedback {
+  font-size: 10.5px; font-weight: 600; padding: 4px 0 0; border-top: 1px dashed var(--border); margin-top: 2px;
+}
+.design-card-feedback.approved { color: var(--good); }
+.design-card-feedback.changes_requested { color: var(--serious); }
+
+.design-card-approval { padding: 0 12px 10px; }
+.design-card-approval-actions { display: flex; gap: 8px; }
+.mini-btn {
+  flex: 1 1 auto; font-size: 12px; font-weight: 600; padding: 6px 10px; border-radius: var(--radius-sm);
+  border: 1px solid var(--border-strong); background: var(--surface); color: var(--text-primary); cursor: pointer;
+  transition: border-color .1s ease, background .1s ease;
+}
+.mini-btn:hover { border-color: var(--accent); }
+.mini-btn:disabled { opacity: .55; cursor: default; }
+.mini-btn.approve { background: color-mix(in srgb, var(--good) 14%, transparent); border-color: transparent; color: var(--good); }
+.mini-btn.request { background: color-mix(in srgb, var(--serious) 14%, transparent); border-color: transparent; color: var(--serious); }
+.design-card-adjust { display: flex; flex-direction: column; gap: 8px; }
+.design-card-adjust textarea { min-height: 60px; font-size: 12.5px; }
