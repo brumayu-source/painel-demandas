@@ -10,9 +10,10 @@ import TaskComments from './TaskComments.jsx';
 
 export default function TaskModal({ task, onClose, highlightCommentId }) {
   const {
-    clients, assignableProfiles, selectedClientId, categories,
+    clients, assignableProfiles, selectedClientId, categories, teams,
     createTask, updateTask, deleteTask, canWrite, addComment,
     listAttachments, uploadAttachment, deleteAttachment, downloadAttachment,
+    listFeedback, submitContentReview,
   } = useData();
   const { user, profile } = useAuth();
   const toast = useToast();
@@ -32,14 +33,25 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
   const [description, setDescription] = useState(draft?.description ?? task?.description ?? '');
   const [clientId, setClientId] = useState(draft?.clientId ?? task?.client_id ?? '');
   const [categoryId, setCategoryId] = useState(draft?.categoryId ?? task?.category_id ?? '');
+  const [teamId, setTeamId] = useState(draft?.teamId ?? task?.team_id ?? '');
   const [assigneeId, setAssigneeId] = useState(draft?.assigneeId ?? task?.assignee_id ?? '');
   const [requesterName, setRequesterName] = useState(draft?.requesterName ?? task?.requester_name ?? '');
   const [dueDate, setDueDate] = useState(draft?.dueDate ?? task?.due_date ?? '');
+  const [designDueDate, setDesignDueDate] = useState(draft?.designDueDate ?? task?.design_due_date ?? '');
+  const [direcionamento, setDirecionamento] = useState(draft?.direcionamento ?? task?.direcionamento ?? '');
   const [stage, setStage] = useState(draft?.stage ?? task?.stage ?? 'todo');
   const [priority, setPriority] = useState(draft?.priority ?? task?.priority ?? 'normal');
   const [subtasks, setSubtasks] = useState(draft?.subtasks ?? task?.subtasks ?? []);
   const [newSubtaskText, setNewSubtaskText] = useState('');
   const [saving, setSaving] = useState(false);
+
+  // aprovação genérica da Demanda (etapa "Aprovação") — mesmo mecanismo que já
+  // existia só pro Conteúdo (task_feedback/submit_content_review), estendido
+  // pra cobrir os dois, já que a Mesa de Design junta os dois tipos de item
+  const [feedback, setFeedback] = useState([]);
+  const [showAdjustBox, setShowAdjustBox] = useState(false);
+  const [adjustMessage, setAdjustMessage] = useState('');
+  const [reviewSaving, setReviewSaving] = useState(false);
 
   const [attachments, setAttachments] = useState([]);
   const [attLoading, setAttLoading] = useState(editing);
@@ -70,6 +82,14 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [editing, task?.id]);
 
+  useEffect(() => {
+    if (!editing || task.stage !== 'aprovacao') return;
+    let cancelled = false;
+    listFeedback(task.id).then(({ data }) => { if (!cancelled) setFeedback(data || []); });
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [editing, task?.id, task?.stage]);
+
   // avisa uma vez que recuperou algo que não tinha sido salvo
   useEffect(() => {
     if (draft) toast('Rascunho recuperado — o que você tinha digitado ainda está aqui.');
@@ -81,10 +101,13 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
   useEffect(() => {
     if (readOnly) return;
     const t = setTimeout(() => {
-      saveDraft(draftKey, { title, description, clientId, categoryId, assigneeId, requesterName, dueDate, stage, priority, subtasks, comments: queuedComments });
+      saveDraft(draftKey, {
+        title, description, clientId, categoryId, teamId, assigneeId, requesterName, dueDate, designDueDate,
+        direcionamento, stage, priority, subtasks, comments: queuedComments,
+      });
     }, 400);
     return () => clearTimeout(t);
-  }, [readOnly, draftKey, title, description, clientId, categoryId, assigneeId, requesterName, dueDate, stage, priority, subtasks, queuedComments]);
+  }, [readOnly, draftKey, title, description, clientId, categoryId, teamId, assigneeId, requesterName, dueDate, designDueDate, direcionamento, stage, priority, subtasks, queuedComments]);
 
   function handleClose() {
     clearDraft(draftKey);
@@ -94,14 +117,17 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
   // só interrompe o fechamento quando tem algo que seria perdido de verdade —
   // sem isso, confirmar toda vez vira só um clique extra sem sentido
   const isDirty = readOnly ? false : !editing
-    ? Boolean(title.trim() || description.trim() || categoryId || assigneeId || requesterName.trim() || dueDate || priority !== 'normal' || stage !== 'todo' || pendingFiles.length || subtasks.length || queuedComments.length)
+    ? Boolean(title.trim() || description.trim() || categoryId || teamId || assigneeId || requesterName.trim() || dueDate || designDueDate || direcionamento.trim() || priority !== 'normal' || stage !== 'todo' || pendingFiles.length || subtasks.length || queuedComments.length)
     : (
       title !== (task.title || '') ||
       description !== (task.description || '') ||
       categoryId !== (task.category_id || '') ||
+      teamId !== (task.team_id || '') ||
       assigneeId !== (task.assignee_id || '') ||
       requesterName !== (task.requester_name || '') ||
       dueDate !== (task.due_date || '') ||
+      designDueDate !== (task.design_due_date || '') ||
+      direcionamento !== (task.direcionamento || '') ||
       stage !== task.stage ||
       priority !== task.priority ||
       JSON.stringify(subtasks) !== JSON.stringify(task.subtasks || [])
@@ -195,9 +221,12 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
       title: title.trim(),
       description: description.trim(),
       category_id: categoryId || null,
+      team_id: teamId || null,
       assignee_id: assigneeId || null,
       requester_name: requesterName.trim() || null,
       due_date: dueDate || null,
+      design_due_date: designDueDate || null,
+      direcionamento: direcionamento.trim(),
       stage,
       priority,
       subtasks,
@@ -249,11 +278,32 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
           assignee_id: snapshot.assignee_id,
           requester_name: snapshot.requester_name,
           due_date: snapshot.due_date,
+          design_due_date: snapshot.design_due_date,
+          direcionamento: snapshot.direcionamento,
           stage: snapshot.stage,
           priority: snapshot.priority,
         });
       },
     });
+  }
+
+  async function handleApprove() {
+    setReviewSaving(true);
+    const { error } = await submitContentReview(task.id, 'approved');
+    setReviewSaving(false);
+    if (error) { toast('Não foi possível aprovar: ' + error.message); return; }
+    toast('Aprovado!');
+    handleClose();
+  }
+
+  async function handleRequestChanges() {
+    if (!adjustMessage.trim()) { toast('Descreva o que precisa ajustar.'); return; }
+    setReviewSaving(true);
+    const { error } = await submitContentReview(task.id, 'changes_requested', adjustMessage.trim());
+    setReviewSaving(false);
+    if (error) { toast('Não foi possível enviar: ' + error.message); return; }
+    toast('Pedido de ajuste enviado.');
+    handleClose();
   }
 
   async function handleArchiveToggle() {
@@ -346,6 +396,13 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
                   </div>
                 </div>
                 <div className="field">
+                  <label htmlFor="f-team">Time</label>
+                  <select id="f-team" value={teamId} disabled={readOnly} onChange={(e) => setTeamId(e.target.value)}>
+                    <option value="">Sem time</option>
+                    {teams.map((t) => <option key={t.id} value={t.id}>{t.name}</option>)}
+                  </select>
+                </div>
+                <div className="field">
                   <label>Prioridade</label>
                   <div className="seg-group">
                     {[['baixa', 'Baixa'], ['normal', 'Normal'], ['alta', 'Alta']].map(([id, label]) => (
@@ -358,6 +415,12 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
                 <div className="field">
                   <label htmlFor="f-due">Prazo</label>
                   <input id="f-due" type="date" value={dueDate} disabled={readOnly} onChange={(e) => setDueDate(e.target.value)} />
+                </div>
+                {/* prazo de entrega do design — separado do prazo geral da demanda,
+                    porque pode ser diferente (ex: arte pronta antes do prazo final) */}
+                <div className="field">
+                  <label htmlFor="f-design-due">Entrega do design</label>
+                  <input id="f-design-due" type="date" value={designDueDate} disabled={readOnly} onChange={(e) => setDesignDueDate(e.target.value)} />
                 </div>
               </div>
 
@@ -378,6 +441,61 @@ export default function TaskModal({ task, onClose, highlightCommentId }) {
                   <textarea id="f-desc" value={description} disabled={readOnly} style={{ minHeight: 110 }}
                     placeholder="Detalhes, contexto, links…" onChange={(e) => setDescription(e.target.value)} />
                 </div>
+                {/* briefing/referência pro design — só aparece preenchido quando
+                    faz sentido (demanda que passa pelo design), mas o campo fica
+                    sempre disponível pra não depender de marcar o time antes */}
+                <div className="field">
+                  <label htmlFor="f-direcionamento">Direcionamento ao design</label>
+                  <textarea id="f-direcionamento" value={direcionamento} disabled={readOnly}
+                    placeholder="Referência, briefing ou observação pro design…" onChange={(e) => setDirecionamento(e.target.value)} />
+                </div>
+
+                {editing && stage === 'aprovacao' && feedback.length > 0 && (
+                  <div className="field">
+                    <label>Histórico de aprovação</label>
+                    <div className="feedback-list">
+                      {feedback.map((f) => (
+                        <div className={`feedback-item ${f.action}`} key={f.id}>
+                          <div className="feedback-head">
+                            <strong>{f.author_name || 'Alguém'}</strong>
+                            <span>{f.action === 'approved' ? 'aprovou' : 'pediu ajuste'} · {fmtDateLong(f.created_at)}</span>
+                          </div>
+                          {f.message && <p>{f.message}</p>}
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {editing && !task.archived && stage === 'aprovacao' && (
+                  <div className="field approval-actions">
+                    <label>Aprovação</label>
+                    {!showAdjustBox ? (
+                      <div style={{ display: 'flex', gap: 8 }}>
+                        <button className="btn btn-primary" onClick={handleApprove} disabled={reviewSaving}>Aprovar</button>
+                        <button className="btn btn-ghost" onClick={() => setShowAdjustBox(true)} disabled={reviewSaving}>Pedir ajuste</button>
+                      </div>
+                    ) : (
+                      <div>
+                        <textarea
+                          value={adjustMessage}
+                          onChange={(e) => setAdjustMessage(e.target.value)}
+                          placeholder="O que precisa ajustar?"
+                          autoFocus
+                        />
+                        <div style={{ display: 'flex', gap: 8, marginTop: 8 }}>
+                          <button className="btn btn-ghost" onClick={() => { setShowAdjustBox(false); setAdjustMessage(''); }} disabled={reviewSaving}>
+                            Cancelar
+                          </button>
+                          <button className="btn btn-primary" onClick={handleRequestChanges} disabled={reviewSaving || !adjustMessage.trim()}>
+                            Enviar pedido de ajuste
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
+                )}
+
                 <div className="field">
                   <label>Subtarefas{subtasks.length > 0 ? ` — ${subtasks.filter((s) => s.done).length}/${subtasks.length}` : ''}</label>
                   <div className="subtask-list">
