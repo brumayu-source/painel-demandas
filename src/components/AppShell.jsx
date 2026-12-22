@@ -11,6 +11,7 @@ import AdminView from '../pages/AdminView.jsx';
 import SolicitacoesView from '../pages/SolicitacoesView.jsx';
 import ArchivedView from '../pages/ArchivedView.jsx';
 import ConteudoView from '../pages/ConteudoView.jsx';
+import DesignView from '../pages/DesignView.jsx';
 import MencoesView from '../pages/MencoesView.jsx';
 import FiscalView from '../pages/FiscalView.jsx';
 
@@ -105,6 +106,7 @@ export default function AppShell() {
               search={search}
             />
           )}
+          {!noClients && effectiveView === 'design' && <DesignView />}
           {!noClients && effectiveView === 'mentions' && <MencoesView />}
           {!noClients && effectiveView === 'solicitacoes' && <SolicitacoesView />}
           {!noClients && effectiveView === 'archived' && <ArchivedView />}
