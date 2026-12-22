@@ -52,6 +52,10 @@ export default function ContentModal({ task, onClose }) {
   const [purpose, setPurpose] = useState(draft?.purpose ?? task?.purpose ?? '');
   const [assigneeId, setAssigneeId] = useState(draft?.assigneeId ?? task?.assignee_id ?? '');
   const [dueDate, setDueDate] = useState(draft?.dueDate ?? task?.due_date ?? '');
+  // prazo de entrega da arte, separado do due_date (que aqui é a data de
+  // publicação) — podem ser dias diferentes, e hoje só existia um campo só
+  const [designDueDate, setDesignDueDate] = useState(draft?.designDueDate ?? task?.design_due_date ?? '');
+  const [direcionamento, setDirecionamento] = useState(draft?.direcionamento ?? task?.direcionamento ?? '');
   const [stage, setStage] = useState(draft?.stage ?? task?.stage ?? 'planejamento');
   const [priority, setPriority] = useState(draft?.priority ?? task?.priority ?? 'normal');
   const [contentFormat, setContentFormat] = useState(draft?.contentFormat ?? task?.content_format ?? 'post');
@@ -137,12 +141,13 @@ export default function ContentModal({ task, onClose }) {
     if (readOnly) return;
     const t = setTimeout(() => {
       saveDraft(draftKey, {
-        title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, stage, priority,
-        contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt, comments: queuedComments,
+        title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, designDueDate,
+        direcionamento, stage, priority, contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds,
+        publishedAt, comments: queuedComments,
       });
     }, 400);
     return () => clearTimeout(t);
-  }, [readOnly, draftKey, title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, stage, priority, contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt, queuedComments]);
+  }, [readOnly, draftKey, title, description, clientId, categoryId, editorialTagIds, purpose, assigneeId, dueDate, designDueDate, direcionamento, stage, priority, contentFormat, artCopy, artCopySlides, caption, videoUrl, platformIds, publishedAt, queuedComments]);
 
   // salva o rascunho do comentário de ajuste (viewer) localmente a cada mudança
   useEffect(() => {
@@ -219,6 +224,8 @@ export default function ContentModal({ task, onClose }) {
       purpose: purpose.trim(),
       assignee_id: assigneeId || null,
       due_date: dueDate || null,
+      design_due_date: designDueDate || null,
+      direcionamento: direcionamento.trim(),
       stage,
       priority,
       content_format: contentFormat,
@@ -440,11 +447,19 @@ export default function ContentModal({ task, onClose }) {
                 )}
               </div>
               <div className="field">
-                <label htmlFor="f-due">Prazo</label>
+                <label htmlFor="f-due">Prazo (publicação)</label>
                 {readOnly ? (
                   <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{dueDate ? fmtDateLong(dueDate) : 'Sem prazo'}</div>
                 ) : (
                   <input id="f-due" type="date" value={dueDate} onChange={(e) => setDueDate(e.target.value)} />
+                )}
+              </div>
+              <div className="field">
+                <label htmlFor="f-design-due">Entrega do design</label>
+                {readOnly ? (
+                  designDueDate && <div style={{ fontSize: 13.5, color: 'var(--text-secondary)' }}>{fmtDateLong(designDueDate)}</div>
+                ) : (
+                  <input id="f-design-due" type="date" value={designDueDate} onChange={(e) => setDesignDueDate(e.target.value)} />
                 )}
               </div>
             </div>
@@ -478,6 +493,20 @@ export default function ContentModal({ task, onClose }) {
 
               {activeTab === 'midia' && (
                 <>
+                  {readOnly ? (
+                    direcionamento && (
+                      <div className="field">
+                        <label>Direcionamento ao design</label>
+                        <div style={{ fontSize: 13.5, color: 'var(--text-secondary)', whiteSpace: 'pre-wrap' }}>{linkify(direcionamento)}</div>
+                      </div>
+                    )
+                  ) : (
+                    <div className="field">
+                      <label htmlFor="f-direcionamento">Direcionamento ao design</label>
+                      <textarea id="f-direcionamento" value={direcionamento}
+                        placeholder="Referência, briefing ou observação pro design…" onChange={(e) => setDirecionamento(e.target.value)} />
+                    </div>
+                  )}
                   <div className="field">
                     <label>Tipo de conteúdo</label>
                     {readOnly ? (
