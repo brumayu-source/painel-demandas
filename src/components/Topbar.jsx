@@ -4,7 +4,7 @@ import { useData } from '../context/DataContext.jsx';
 import { useToast } from '../context/ToastContext.jsx';
 import { IconSearch, IconMenu, IconArchive } from './icons.jsx';
 
-const TITLES = { board: 'Quadro', list: 'Lista', overview: 'Painel geral', admin: 'Administração', solicitacoes: 'Solicitações', archived: 'Arquivadas', conteudo: 'Conteúdo', mentions: 'Menções', fiscal: 'Fiscal' };
+const TITLES = { board: 'Quadro', list: 'Lista', overview: 'Painel geral', admin: 'Administração', solicitacoes: 'Solicitações', archived: 'Arquivadas', conteudo: 'Conteúdo', design: 'Design', mentions: 'Menções', fiscal: 'Fiscal' };
 
 export default function Topbar({ view, search, setSearch, onMenuClick }) {
   const { canWrite } = useAuth();
