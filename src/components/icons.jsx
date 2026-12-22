@@ -245,3 +245,18 @@ export const IconCamera = () => (
     }
   />
 );
+
+// paleta de design — usada na Mesa de Design (item do menu lateral)
+export const IconPalette = () => (
+  <Icon
+    paths={
+      <>
+        <path d="M10 2.5a7.5 7.5 0 1 0 0 15c1 0 1.7-.8 1.7-1.7 0-.45-.17-.86-.46-1.16-.3-.3-.47-.7-.47-1.14 0-.9.72-1.6 1.6-1.6h1.6c1.68 0 3.05-1.37 3.05-3.05A6.9 6.9 0 0 0 10 2.5z" />
+        <circle cx="6.1" cy="8" r="1" fill="currentColor" stroke="none" />
+        <circle cx="9.4" cy="5.6" r="1" fill="currentColor" stroke="none" />
+        <circle cx="13" cy="7" r="1" fill="currentColor" stroke="none" />
+        <circle cx="7" cy="11.8" r="1" fill="currentColor" stroke="none" />
+      </>
+    }
+  />
+);
