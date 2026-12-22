@@ -5,7 +5,7 @@ import { useTheme } from '../context/ThemeContext.jsx';
 import { usePresence } from '../context/PresenceContext.jsx';
 import { useMessages } from '../context/MessagesContext.jsx';
 import { useMentions } from '../context/MentionsContext.jsx';
-import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon, IconFiscal } from './icons.jsx';
+import { IconBoard, IconList, IconChart, IconGear, IconChevron, IconSignOut, IconClose, IconInbox, IconArchive, IconContent, IconAt, IconSun, IconMoon, IconFiscal, IconPalette } from './icons.jsx';
 import { initials, personColorVar } from '../lib/format.js';
 import ProfileModal from './ProfileModal.jsx';
 
@@ -15,7 +15,7 @@ export default function Sidebar({
   onNewTask, open, onClose,
 }) {
   const { profile, role, isAdmin, canWrite, signOut } = useAuth();
-  const { clients, selectedClient, selectedClientId, setSelectedClientId, tasks, assignableProfiles } = useData();
+  const { clients, selectedClient, selectedClientId, setSelectedClientId, tasks, assignableProfiles, teams } = useData();
   const { theme, toggleTheme } = useTheme();
   const { isOnline } = usePresence();
   const { openWithUser, unreadCount } = useMessages();
@@ -33,6 +33,14 @@ export default function Sidebar({
   const solicitacoesCount = demandas.filter((t) => t.stage === 'solicitado').length;
   const archivedCount = demandas.filter((t) => t.archived).length;
   const conteudoCount = tasks.filter((t) => t.content_format && t.stage === 'aprovacao' && !t.archived).length;
+  // Mesa de Design: mesma conta de "aguardando aprovação" que as outras
+  // áreas usam no badge do menu — conteúdo em aprovação do design + demanda
+  // do time Design parada em "Aprovação"
+  const designTeamIds = teams.filter((t) => t.name.trim().toLowerCase() === 'design').map((t) => t.id);
+  const designCount = tasks.filter((t) => !t.archived && (
+    (t.content_format && t.stage === 'aprovacao_design')
+    || (!t.content_format && t.team_id && designTeamIds.includes(t.team_id) && t.stage === 'aprovacao')
+  )).length;
 
   return (
     <div id="sidebar" className={open ? 'mobile-open' : ''}>
@@ -90,6 +98,8 @@ export default function Sidebar({
         <NavItem active={view === 'overview'} onClick={() => { setView('overview'); onClose?.(); }} icon={<IconChart />} label="Painel" />
         <NavItem active={view === 'conteudo'} onClick={() => { setView('conteudo'); onClose?.(); }} icon={<IconContent />} label="Conteúdo"
           count={conteudoCount} />
+        <NavItem active={view === 'design'} onClick={() => { setView('design'); onClose?.(); }} icon={<IconPalette />} label="Design"
+          count={designCount} />
         <NavItem active={view === 'solicitacoes'} onClick={() => { setView('solicitacoes'); onClose?.(); }} icon={<IconInbox />} label="Solicitações"
           count={solicitacoesCount} />
         <NavItem active={view === 'mentions'} onClick={() => { setView('mentions'); onClose?.(); }} icon={<IconAt />} label="Menções"
