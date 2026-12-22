@@ -467,6 +467,18 @@ export function DataProvider({ children }) {
     return { data: data || [], error };
   }, []);
 
+  // versão em lote, pra Mesa de Design — busca o histórico de vários cards
+  // de uma vez (um por card seria uma query por card, caro demais num board)
+  const listFeedbackForTasks = useCallback(async (taskIds) => {
+    if (!taskIds?.length) return { data: [], error: null };
+    const { data, error } = await supabase
+      .from('task_feedback')
+      .select('*')
+      .in('task_id', taskIds)
+      .order('created_at');
+    return { data: data || [], error };
+  }, []);
+
   // aprova ou pede ajuste numa demanda "Em Aprovação" — funciona pro cliente
   // (viewer) também, mesmo ele não tendo permissão de editar tasks; a regra
   // de negócio toda mora na função do banco (submit_content_review)
@@ -584,6 +596,7 @@ export function DataProvider({ children }) {
     getAttachmentUrl,
     attachmentsByTask,
     listFeedback,
+    listFeedbackForTasks,
     submitContentReview,
     listComments,
     addComment,
