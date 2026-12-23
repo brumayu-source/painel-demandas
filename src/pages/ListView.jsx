@@ -123,6 +123,7 @@ export default function ListView({
         <tbody>
           {sorted.map((t) => {
             const team = teamById(t.team_id);
+            const isDesignTeam = team && team.name.trim().toLowerCase() === 'design';
             const category = categoryById(t.category_id);
             const assignee = profileById(t.assignee_id);
             const client = allMode ? clientById(t.client_id) : null;
@@ -158,6 +159,11 @@ export default function ListView({
                 <td data-label="Status"><span className={`status-badge ${t.stage}`}>{stageLabel(t.stage)}</span></td>
                 <td data-label="Prazo" className="tnum" style={overdue ? { color: 'var(--critical)', fontWeight: 600 } : undefined}>
                   {t.due_date ? fmtDateShort(t.due_date) : '—'}
+                  {/* entrega do design — só pros cards do time Design, além do
+                      prazo geral (que continua sendo o que conta pro atraso) */}
+                  {isDesignTeam && t.design_due_date && (
+                    <div className="design-due-sub">Design: {fmtDateShort(t.design_due_date)}</div>
+                  )}
                 </td>
                 <td data-label="Prioridade">{t.priority === 'alta' ? 'Alta' : t.priority === 'baixa' ? 'Baixa' : 'Normal'}</td>
                 <td data-label="" className="row-actions">
