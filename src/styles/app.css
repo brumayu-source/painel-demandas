@@ -298,6 +298,14 @@ nav.side-nav { display: flex; flex-direction: column; gap: 2px; margin-bottom: 1
 }
 .due-pill.warn { color: var(--warning); background: var(--warning-bg); }
 .due-pill.crit { color: var(--critical); background: var(--critical-bg); font-weight: 700; }
+/* entrega do design no Quadro — chip extra ao lado do prazo geral, só pros
+   cards do time Design, pra não depender de abrir o card pra ver a data */
+.design-due-pill {
+  font-size: 10.5px; font-family: 'IBM Plex Mono', monospace; color: var(--warning);
+  background: var(--warning-bg); border-radius: 20px; padding: 2px 8px; font-weight: 600;
+}
+/* mesma ideia na Lista — linha menor embaixo do prazo geral, na mesma célula */
+.design-due-sub { font-size: 10.5px; color: var(--warning); margin-top: 2px; }
 .priority-flag { font-size: 10.5px; color: var(--serious); font-weight: 600; }
 .subtask-pill {
   display: inline-flex; align-items: center; gap: 4px; font-size: 10.5px; font-family: 'IBM Plex Mono', monospace;
