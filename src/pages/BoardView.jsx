@@ -90,6 +90,7 @@ export default function BoardView({
               {items.length === 0 && <div className="empty-col"><IconInbox />Nenhuma demanda</div>}
               {items.map((t) => {
                 const team = teamById(t.team_id);
+                const isDesignTeam = team && team.name.trim().toLowerCase() === 'design';
                 const category = categoryById(t.category_id);
                 const assignee = profileById(t.assignee_id);
                 const client = allMode ? clientById(t.client_id) : null;
@@ -167,6 +168,11 @@ export default function BoardView({
                           )}
                           {isOnline(assignee.id) && <span className="presence-dot presence-dot-card" />}
                         </span>
+                      )}
+                      {/* data de entrega do design — só pros cards do time Design,
+                          além do prazo geral (que continua valendo pra atraso) */}
+                      {isDesignTeam && t.design_due_date && (
+                        <span className="design-due-pill">Design · {relDays(t.design_due_date)}</span>
                       )}
                       {due}
                     </div>
