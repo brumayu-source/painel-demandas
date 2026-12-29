@@ -22,7 +22,7 @@ const APPROVAL_GATE_LABELS = {
   aprovacao_design: 'Aprovação do design',
 };
 
-export default function ContentModal({ task, onClose }) {
+export default function ContentModal({ task, onClose, initialDueDate }) {
   const {
     clients, assignableProfiles, selectedClientId, categories, platforms, editorialTags,
     createTask, updateTask, deleteTask, canWrite, addComment,
@@ -51,7 +51,9 @@ export default function ContentModal({ task, onClose }) {
   const [editorialTagIds, setEditorialTagIds] = useState(draft?.editorialTagIds ?? task?.editorial_tag_ids ?? []);
   const [purpose, setPurpose] = useState(draft?.purpose ?? task?.purpose ?? '');
   const [assigneeId, setAssigneeId] = useState(draft?.assigneeId ?? task?.assignee_id ?? '');
-  const [dueDate, setDueDate] = useState(draft?.dueDate ?? task?.due_date ?? '');
+  // initialDueDate: usado quando o conteúdo é criado clicando num dia do
+  // calendário — pré-preenche a data de publicação com o dia clicado
+  const [dueDate, setDueDate] = useState(draft?.dueDate ?? task?.due_date ?? initialDueDate ?? '');
   // prazo de entrega da arte, separado do due_date (que aqui é a data de
   // publicação) — podem ser dias diferentes, e hoje só existia um campo só
   const [designDueDate, setDesignDueDate] = useState(draft?.designDueDate ?? task?.design_due_date ?? '');
