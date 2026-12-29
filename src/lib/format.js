@@ -160,8 +160,13 @@ export const CONTENT_STAGES = [
   { id: 'planejamento', label: 'Planejamento', phase: 'midia', colorVar: 'var(--border-strong)' },
   { id: 'copy', label: 'Escrevendo copy', phase: 'midia', colorVar: 'var(--accent)' },
   { id: 'aprovacao_copy', label: 'Aguardando aprovação (copy)', phase: 'midia', colorVar: 'var(--warning)' },
+  // pedido de ajuste na aprovação volta pra uma etapa própria (em vez de
+  // simplesmente "Escrevendo copy"/"Em design" de novo) — assim dá pra
+  // diferenciar, de relance, o que é retrabalho do que é trabalho novo
+  { id: 'ajuste_copy', label: 'Ajuste de copy', phase: 'midia', colorVar: 'var(--critical)' },
   { id: 'design', label: 'Em design', phase: 'midia', colorVar: 'var(--accent)' },
   { id: 'aprovacao_design', label: 'Aguardando aprovação (design)', phase: 'midia', colorVar: 'var(--warning)' },
+  { id: 'ajuste_design', label: 'Ajuste de design', phase: 'midia', colorVar: 'var(--critical)' },
   { id: 'agendado', label: 'Agendado', phase: 'publicacao', colorVar: 'var(--serious)' },
   { id: 'publicado', label: 'Publicado', phase: 'publicacao', colorVar: 'var(--good)' },
 ];
