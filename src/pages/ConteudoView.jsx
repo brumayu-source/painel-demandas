@@ -13,9 +13,15 @@ export default function ConteudoView({
   activeClientIds, setActiveClientIds, activeCategoryIds, setActiveCategoryIds,
   search,
 }) {
-  const { tasks, clients, assignableProfiles, selectedClientId, canWrite, attachmentsByTask, getAttachmentUrl } = useData();
+  const { tasks, clients, assignableProfiles, selectedClientId, canWrite, attachmentsByTask, getAttachmentUrl, updateTask } = useData();
   const allMode = selectedClientId === 'ALL';
   const [openTask, setOpenTask] = useState(undefined); // undefined = fechado, null = novo, obj = editar
+  // dia clicado no calendário (quando vazio) — pré-preenche a data do novo
+  // conteúdo, pra não precisar digitar de novo o que você acabou de clicar
+  const [newContentDate, setNewContentDate] = useState(null);
+  // id do conteúdo sendo arrastado no calendário — solta numa outra data e
+  // já reagenda, sem precisar abrir o card
+  const [dragTaskId, setDragTaskId] = useState(null);
   const [thumbByTask, setThumbByTask] = useState({});
   const [cal, setCal] = useState(() => { const d = new Date(); return { year: d.getFullYear(), month: d.getMonth() }; });
   const [showArchived, setShowArchived] = useState(false);
@@ -142,7 +148,11 @@ export default function ConteudoView({
             </div>
           )}
         </div>
-        {canWrite && <button className="btn btn-primary" onClick={() => setOpenTask(null)}>+ Novo conteúdo</button>}
+        {canWrite && (
+          <button className="btn btn-primary" onClick={() => { setOpenTask(null); setNewContentDate(null); }}>
+            + Novo conteúdo
+          </button>
+        )}
       </div>
 
       {/* legenda com os 7 estágios granulares do fluxo (Design/Publicação)
@@ -168,10 +178,30 @@ export default function ConteudoView({
               {weeks.map((week, wi) => week.map((cell) => {
                 const items = byDate[cell.date] || [];
                 return (
-                  <div key={wi + '-' + cell.date} className={`cal-cell${cell.inMonth ? '' : ' out'}${cell.isToday ? ' today' : ''}`}>
+                  <div
+                    key={wi + '-' + cell.date}
+                    className={`cal-cell${cell.inMonth ? '' : ' out'}${cell.isToday ? ' today' : ''}${canWrite ? ' clickable' : ''}`}
+                    // clica no vazio do dia (fora de um cal-item, que já para
+                    // a propagação) pra criar um conteúdo novo com a data já
+                    // preenchida — e também é o alvo de soltar um card arrastado
+                    onClick={() => { if (canWrite) { setNewContentDate(cell.date); setOpenTask(null); } }}
+                    onDragOver={(e) => { if (canWrite && dragTaskId) e.preventDefault(); }}
+                    onDrop={(e) => {
+                      e.preventDefault();
+                      if (!canWrite || !dragTaskId) return;
+                      updateTask(dragTaskId, { due_date: cell.date });
+                      setDragTaskId(null);
+                    }}
+                  >
                     <div className="cal-day-num">{cell.day}</div>
                     {items.map((t) => (
-                      <CalItem key={t.id} task={t} assignee={assignableProfiles.find((p) => p.id === t.assignee_id)} onClick={() => setOpenTask(t)} />
+                      <CalItem
+                        key={t.id} task={t} assignee={assignableProfiles.find((p) => p.id === t.assignee_id)}
+                        onClick={() => setOpenTask(t)}
+                        draggable={canWrite}
+                        onDragStart={() => setDragTaskId(t.id)}
+                        onDragEnd={() => setDragTaskId(null)}
+                      />
                     ))}
                   </div>
                 );
@@ -239,13 +269,17 @@ export default function ConteudoView({
       )}
 
       {openTask !== undefined && (
-        <ContentModal task={openTask} onClose={() => setOpenTask(undefined)} />
+        <ContentModal
+          task={openTask}
+          initialDueDate={newContentDate}
+          onClose={() => { setOpenTask(undefined); setNewContentDate(null); }}
+        />
       )}
     </div>
   );
 }
 
-function CalItem({ task, assignee, onClick }) {
+function CalItem({ task, assignee, onClick, draggable, onDragStart, onDragEnd }) {
   const { editorialTags, platforms } = useData();
   // card do calendário no mesmo nível de detalhe do mensal de referência da
   // Giulia: título + responsável sempre visíveis, e 3 fileiras separadas por
@@ -259,7 +293,14 @@ function CalItem({ task, assignee, onClick }) {
     : [];
   return (
     <button type="button" className="cal-item" style={{ borderLeftColor: contentStatusColorVar(task.stage) }}
-      onClick={onClick} title={contentStatusLabel(task.stage)}>
+      // para a propagação pro cal-cell por baixo, senão clicar no card também
+      // dispara o clique do dia vazio (abriria os dois modais em sequência)
+      onClick={(e) => { e.stopPropagation(); onClick(); }}
+      title={contentStatusLabel(task.stage)}
+      draggable={draggable}
+      onDragStart={(e) => { e.stopPropagation(); onDragStart?.(); }}
+      onDragEnd={(e) => { e.stopPropagation(); onDragEnd?.(); }}
+    >
       <span className="cal-item-title">{task.title}</span>
       {assignee && <span className="cal-item-assignee">{assignee.name}</span>}
       {taskPlatforms.length > 0 && (
